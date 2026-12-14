@@ -15,7 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.9', '3.11', '3.13']
+        # 说明：这里不测 3.9，是因为 ubuntu-latest（24.04）上
+        # actions/setup-python 拉取 3.9 的预编译包经常失败，
+        # 与仓库代码无关。3.10 作为下限即可覆盖「较老的语法支持」。
+        python-version: ['3.10', '3.11', '3.13']
 
     steps:
       - uses: actions/checkout@v4
