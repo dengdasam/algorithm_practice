@@ -1,21 +1,39 @@
 """Kruskal算法： 加边法 （实现：并查集+堆结构）
 
 初始最小生成树边数为0，每迭代一次就选择一条满足不成环的最小代价边，
-加入到最小生成树的边集合里，知道选取n-1条边。
+加入到最小生成树的边集合里，直到选取n-1条边。
+
+思路要点：
+  1. 把所有边丢进小根堆，按权重从小到大取；
+  2. 取出的边若两端点还不在同一个集合里（并查集判断），就收下并合并两个集合；
+  3. 若两端点已经连通，说明加上这条边会成环，直接丢弃。
+
+因为每次都贪心地取当前能取的最小边，且用并查集保证不成环，
+Kruskal 得到的一定是最小生成树（MST）。
 """
+import heapq
+
+from Code5_DefineGraph import GraphGenerator
+
+
 def kruskalMSI(graph):
-	"""算法程序
-	"""
+	"""算法程序：返回构成最小生成树的边集合"""
 	union_find = UnionFindSet()
 	union_find.preprocessing(graph.nodes.values())
-	
-	min_heap = MinHeap()
-	for edge in graph.edges:
-		min_heap.push(edge)
+
+	# 小根堆：Python 的 heapq 只比大小，Edge 没定义 __lt__，
+	# 所以这里压 (weight, 序号, edge)，序号用来避免权重相同时比较 Edge 对象。
+	heap = []
+	for i, edge in enumerate(graph.edges):
+		heap.append((edge.weight, i, edge))
+	heapq.heapify(heap)
 
 	result = set()
-	while min_heap.getSize() != 0:
-		edge = min_heap.pop()
+	node_count = len(graph.nodes)
+
+	# 生成树最多 n-1 条边，凑够就可以提前退出
+	while heap and len(result) < node_count - 1:
+		_, _, edge = heapq.heappop(heap)
 		if not union_find.isSameSet(edge.start, edge.end):
 			result.add(edge)
 			union_find.union(edge.start, edge.end)
@@ -23,92 +41,43 @@ def kruskalMSI(graph):
 	return result
 
 
-
-class MinHeap(object):
-	"""小根堆结构： 比较信息 - 边的权重
-	"""
-	def __init__(self):
-		self.heap, self.size = [], 0
-
-	def push(self, edge):
-		self.heap.append(edge)
-		if self.size != 0:
-			self.insertHeap()
-		self.size += 1
-
-	def pop(self):
-		self.heap[0], self.heap[-1] = self.heap[-1], self.heap[0]
-		tmp = self.heap.pop(-1)
-		self.size -= 1
-		self.heapify()
-		return tmp
-
-	def peak(self):
-		return self.heap[0]
-
-	def getSize(self):
-		return self.size
-
-	def insertHeap(self):
-		"""插入堆
-		"""
-		index = self.size
-		parent = (index - 1) >> 1
-		while parent >= 0 and self.heap[parent].weight > self.heap[index].weight:
-			self.heap[parent], self.heap[index] = self.heap[index], self.heap[parent]
-			index = parent
-			parent = (index - 1) >> 1
-
-	def heapify(self):
-		"""堆化
-		"""
-		arr = self.heap
-		length = self.size
-		index = 0
-
-		left = index * 2 + 1
-		while left < length:
-			mini_est = left + 1 if left+1 < length and arr[left+1].weight < arr[left].weight else left
-			mini_est = index if arr[index].weight <= arr[mini_est].weight else mini_est
-			
-			if mini_est == index:
-				break
-
-			arr[mini_est], arr[index] = arr[index], arr[mini_est]
-			index = mini_est
-			left = 2 * index + 1
-
-
 class UnionFindSet(object):
 	"""并查集结构
+
+	fatherMap: 节点 -> 父节点
+	sizeMap:   代表节点 -> 该集合的元素个数（只有代表节点才有意义）
+
+	注意：这里用「节点对象」本身作 key，Node 没有重写 __hash__/__eq__，
+	默认按对象身份比较，正好符合并查集的需求。
 	"""
 	def __init__(self):
 		self.fatherMap = dict()
 		self.sizeMap = dict()
 
-	def preprocessing(self, edges):
+	def preprocessing(self, nodes):
 		self.fatherMap.clear()
 		self.sizeMap.clear()
-
-		for each in edges:
+		for each in nodes:
 			self.fatherMap[each] = each
 			self.sizeMap[each] = 1
 
-	def findFather(self, edge):
-		father = self.fatherMap[edge]
-
-		if father != edge:
+	def findFather(self, node):
+		"""查找代表节点，并做路径压缩（把沿途节点直接挂到根上）"""
+		father = self.fatherMap[node]
+		if father != node:
 			father = self.findFather(father)
-
-		self.fatherMap[edge] = father
+		self.fatherMap[node] = father
 		return father
 
 	def union(self, a, b):
-		if a == None or b == None:
+		"""按集合大小合并：小的挂到大的下面，避免树退化"""
+		if a is None or b is None:
 			return None
 
-		aFather = self.fatherMap[a]
-		bFather = self.fatherMap[b]
+		# 注意：这里必须先 findFather，不能直接用 fatherMap[a]，
+		# 否则拿到的是中间父节点，合并会出错。
+		aFather = self.findFather(a)
+		bFather = self.findFather(b)
 
 		if aFather != bFather:
 			aSize = self.sizeMap[aFather]
@@ -122,3 +91,41 @@ class UnionFindSet(object):
 
 	def isSameSet(self, a, b):
 		return self.findFather(a) == self.findFather(b)
+
+
+if __name__ == "__main__":
+	# 用一张带环的无向图来演示（矩阵每行存 [权重, 起点, 终点]，
+	# 无向图就把每条边正反各写一次）：
+	#
+	#        1
+	#      / | \
+	#    4   3  2
+	#   /    |   \
+	#  2 --- 3 --- 4      4 --- 4
+	#     5       6
+	#
+	# 最小生成树应该是 1-3(2) / 2-4(1) / 1-2(4) / 4-?… 下面让程序自己算
+	matrix = [
+		[1, 1, 2], [1, 2, 1],
+		[2, 1, 3], [2, 3, 1],
+		[3, 1, 4], [3, 4, 1],
+		[4, 2, 3], [4, 3, 2],
+		[5, 2, 4], [5, 4, 2],
+		[6, 3, 4], [6, 4, 3],
+	]
+
+	g = GraphGenerator().generateGraph(matrix)
+	mst = kruskalMSI(g)
+
+	print("── 图的信息 ──")
+	print(f"  节点数 {len(g.nodes)}，边数 {len(g.edges)}（无向图正反各一条）")
+
+	print("\n── Kruskal 选中的边（按权重排序）──")
+	total = 0
+	for e in sorted(mst, key=lambda x: x.weight):
+		print(f"  {e.start.value} — {e.end.value}  权重 {e.weight}")
+		total += e.weight
+
+	print(f"\n  共 {len(mst)} 条边，总权重 {total}")
+	print(f"  理论边数 n-1 = {len(g.nodes) - 1}"
+		  f"{'  ✓ 正确' if len(mst) == len(g.nodes) - 1 else '  ✗ 异常'}")

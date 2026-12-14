@@ -91,4 +91,54 @@ class CatDogQueue(object):
 			raise IndexError("The cat queue is empty!")
 
 
+if __name__ == "__main__":
+	q = CatDogQueue()
+
+	print("── 依次入队：狗 猫 狗 猫 狗 ──")
+	order = [Dog(), Cat(), Dog(), Cat(), Dog()]
+	for i, pet in enumerate(order, 1):
+		q.add(pet)
+		print(f"  {i}. 入队 {pet.getPetType()}")
+
+	print(f"\n  cat 队列时间戳 = {[c.getCount() for c in q.qCat]}")
+	print(f"  dog 队列时间戳 = {[c.getCount() for c in q.qDog]}")
+
+	print("\n── pollAll() 应按入队顺序全部取出 ──")
+	got = []
+	while not q.isEmpty():
+		got.append(q.pollAll().getPetType())
+	print("  " + " -> ".join(got))
+	print("  是否保持入队顺序：",
+		  "✓" if got == ["Dog", "Cat", "Dog", "Cat", "Dog"] else "✗")
+
+	print("\n── 再建一个队列，验证 pollDog / pollCat 各自独立 ──")
+	q2 = CatDogQueue()
+	for pet in [Cat(), Dog(), Cat(), Dog(), Cat()]:
+		q2.add(pet)
+
+	print(f"  入队 5 只：Cat,Dog,Cat,Dog,Cat")
+	cat_order = []
+	while not q2.isCatEmpty():
+		cat_order.append(q2.pollCat().getPetType())
+	print(f"  只取猫：{len(cat_order)} 只 -> {cat_order}")
+	print(f"  取完后 isDogEmpty = {q2.isDogEmpty()}（狗还没动）")
+
+	dog_order = []
+	while not q2.isDogEmpty():
+		dog_order.append(q2.pollDog().getPetType())
+	print(f"  再取狗：{len(dog_order)} 只 -> {dog_order}")
+	print(f"  取完是否全空 = {q2.isEmpty()}")
+
+	print("\n── 异常情况 ──")
+	try:
+		q.pollCat()
+	except IndexError as e:
+		print(f"  空队列取猫：{e}")
+	try:
+		q.add(Pet("Pig"))
+	except TypeError as e:
+		print(f"  放入非猫非狗：{e}")
+
+
+
 

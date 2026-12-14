@@ -34,3 +34,58 @@ def posOrder(node, level):
 		return False, max(lH, rH)
 
 	return True, max(lH, rH)
+
+
+class Node(object):
+	def __init__(self, value):
+		self.value = value
+		self.left = None
+		self.right = None
+
+
+def build_tree(values, index=0):
+	if index >= len(values) or values[index] is None:
+		return None
+	node = Node(values[index])
+	node.left = build_tree(values, 2 * index + 1)
+	node.right = build_tree(values, 2 * index + 2)
+	return node
+
+
+def height(node):
+	if node is None:
+		return 0
+	return 1 + max(height(node.left), height(node.right))
+
+
+def brute_force_balance(node):
+	"""暴力判平衡：对每个节点检查左右高度差"""
+	if node is None:
+		return True
+	if abs(height(node.left) - height(node.right)) > 1:
+		return False
+	return brute_force_balance(node.left) and brute_force_balance(node.right)
+
+
+if __name__ == "__main__":
+	cases = [
+		([1, 2, 3], "完全二叉树，平衡"),
+		([1, 2, None, 3], "只有左子树一路下去，不平衡"),
+		([1, 2, 3, 4, 5, 6, 7], "满二叉树，平衡"),
+		([1, 2, 3, 4], "左深一层，仍平衡（差=1）"),
+		([1, 2, 3, 4, None, None, None, 5], "左链过长，不平衡"),
+	]
+
+	print(f"{'层序数组':<34} {'结果':>6} {'暴力':>6}  一致")
+	print("-" * 70)
+
+	for values, note in cases:
+		tree = build_tree(values)
+		r = isBalance(tree)
+		bf = brute_force_balance(tree)
+		agree = (r == bf)
+		print(f"{str(values):<34} {str(r):>6} {str(bf):>6}  "
+			  f"{'✓' if agree else '✗'}   # {note}")
+
+	print("\n── 空树 ──")
+	print("  isBalance(None) =", isBalance(None), "（空树按定义是平衡的）")

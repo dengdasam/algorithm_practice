@@ -60,3 +60,44 @@ def getMaxMul(arr):
 
 第二种方法是使用五个变量
 """
+
+
+if __name__ == "__main__":
+	import random
+
+	if __name__ == "__main__":
+		print("── 分组演示 ──")
+		demo = [
+			([3, 4, 1, 2], "题目原始用例"),
+			([-10, -10, 1, 3, 2], "两个大负数相乘反而最大"),
+			([-1, -2, -3, -4], "全负数：三个最大负数"),
+			([0, 0, 0, 5], "含 0"),
+			([1, 2, 3], "刚好三个数"),
+		]
+		for arr, note in demo:
+			print(f"  {str(arr):<24} 最大乘积 = {getMaxMul(arr):<10} # {note}")
+
+		print("\n── 与暴力枚举对拍（随机 500 组）──")
+		random.seed(42)
+		bad = 0
+		for _ in range(500):
+			n = random.randint(3, 9)
+			arr = [random.randint(-20, 20) for _ in range(n)]
+
+			# 暴力：枚举所有三元组
+			best = float('-inf')
+			for i in range(n):
+				for j in range(i + 1, n):
+					for k in range(j + 1, n):
+						p = arr[i] * arr[j] * arr[k]
+						if p > best:
+							best = p
+
+			if getMaxMul(arr) != best:
+				bad += 1
+				if bad <= 3:
+					print(f"  ✗ 不一致：{arr} 期望 {best} 实际 {getMaxMul(arr)}")
+
+		print(f"  500 组中不一致 {bad} 组 —— "
+			  f"{'✓ 全部通过' if bad == 0 else '✗ 存在缺陷'}")
+

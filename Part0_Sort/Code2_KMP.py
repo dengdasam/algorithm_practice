@@ -23,15 +23,21 @@ def getNextArray(match):
 
 def getIndexOf(st1, match):
 	"""KMP算法
+
+	注意：原函数参数名为 st1，函数体里却写成了 str1。
+	由于 __main__ 里恰好定义了全局变量 str1，直接运行本文件时
+	Python 会在全局作用域找到它，看起来一切正常；
+	但一旦被其它模块 import 调用，就会立刻 NameError。
+	这里统一改用参数名 st1。
 	"""
-	if str1 == None or match == None or len(match) < 1 or len(str1) < len(match):
+	if st1 == None or match == None or len(match) < 1 or len(st1) < len(match):
 		return -1
 
 	nextArr = getNextArray(match)
 
 	i1, i2 = 0, 0
-	while i1 < len(str1) and i2 < len(match):
-		if str1[i1] == match[i2]:
+	while i1 < len(st1) and i2 < len(match):
+		if st1[i1] == match[i2]:
 			i1 += 1; i2 += 1
 		elif nextArr[i2] == -1:
 			i1 += 1
@@ -43,6 +49,22 @@ def getIndexOf(st1, match):
 
 
 if __name__ == '__main__':
-	str1 = "abcabcababaccc"
+	st1 = "abcabcababaccc"
 	match = "acc"
-	print(getIndexOf(str1, match))
+	print(f"在 {st1!r} 中查找 {match!r} -> 下标 {getIndexOf(st1, match)}")
+
+	print("\n── 更多用例 ──")
+	cases = [
+		("abcabcababaccc", "ab"),
+		("aaaaa", "aa"),
+		("abc", "d"),
+		("mississippi", "issip"),
+		("hello world", "world"),
+		("", "a"),
+	]
+	for s, m in cases:
+		got = getIndexOf(s, m)
+		expect = s.find(m)
+		flag = "✓" if got == expect else "✗"
+		print(f"  {s!r:<22} 找 {m!r:<10} -> {got:>3}  "
+			  f"(str.find = {expect:>3}) {flag}")
