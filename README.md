@@ -76,11 +76,12 @@ python -m pytest tests/ -v
 
 ## 本仓库新增的内容
 
-> **归属声明**：以下 12 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。
+> **归属声明**：以下 16 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。
 > 它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
 
 来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，
-没有区间查询结构）。补充了三个方向共 12 个文件，每个都含可运行演示与对拍验证。
+没有区间查询结构，数论部分完全空白）。补充了四个方向共 16 个文件，
+每个都含可运行演示与对拍验证。
 
 ### 一、图论补齐（4 个）
 
@@ -116,9 +117,22 @@ python -m pytest tests/ -v
 
 补充理由：区间查询结构（树状数组/线段树）原本完全空白。
 
+### 四、数论补齐（4 个，新建 `Part8_Math/`）
+
+| 文件 | 说明 |
+|---|---|
+| [`Part8_Math/Code11_GCD.py`](Part8_Math/Code11_GCD.py) | 辗转相除、扩展欧几里得（贝祖等式）、模逆元（扩展欧几里得 / 费马小定理两种） |
+| [`Part8_Math/Code11_PrimeSieve.py`](Part8_Math/Code11_PrimeSieve.py) | 试除法、埃氏筛、奇数优化筛、线性筛（含最小质因数表）、区间筛、质因数分解 |
+| [`Part8_Math/Code11_ModPow.py`](Part8_Math/Code11_ModPow.py) | 快速幂、快速幂取模、矩阵快速幂（斐波那契 O(log n)）、欧拉函数与欧拉降幂 |
+| [`Part8_Math/Code11_Combination.py`](Part8_Math/Code11_Combination.py) | 组合数：帕斯卡递推、杨辉三角表、阶乘+逆元、卢卡斯定理 |
+
+补充理由：数论部分原本**完全空白**。根目录虽有一个 `getPower.py` 实现了快速幂，
+但不带取模、无 `__main__` 保护，无法用于竞赛/工程场景，
+因此本仓库补了一份完整的快速幂取模实现（`Code11_ModPow.py`）。
+
 ### 新增内容的测试
 
-以上 12 个文件都有对应测试，集中在
+以上 16 个文件都有对应测试，集中在
 [`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
 与测试来源代码的用例分开，便于区分归属。
 
@@ -131,6 +145,13 @@ python -m pytest tests/ -v
 * 树状数组、线段树 ↔ 朴素数组模拟（含随机区间加）
 * LRU ↔ OrderedDict 实现，内部淘汰顺序也必须一致
 * 单调栈 ↔ 双重循环暴力
+* GCD / LCM ↔ 暴力试除，且与 `math.gcd` 交叉验证
+* 扩展欧几里得 ↔ 验证 `a*x + b*y == gcd(a, b)` 恒成立
+* 模逆元 ↔ `[0, m)` 暴力枚举；费马版结果须与扩展欧几里得版一致
+* 四种素数筛 ↔ `O(n√n)` 试除法；区间筛 ↔ 全区间筛
+* 质因数分解 ↔ `O(√n)` 朴素分解
+* 快速幂取模 ↔ 内置 `pow(a, b, m)`；矩阵快速幂 ↔ 朴素矩阵连乘
+* 组合数 ↔ `math.comb`；卢卡斯定理 ↔ `math.comb(n,k) % p`
 
 ---
 
@@ -244,6 +265,13 @@ python -m pytest tests/ -v
 * [判断两个字符串是否互为旋转词](https://github.com/dengdasam/algorithm_practice/blob/master/Part7_StringQuestion/Code8_IsRatation.py)
 * [**反转字符串**](https://github.com/dengdasam/algorithm_practice/blob/master/Part7_StringQuestion/Code8_rotateWord.py)
 * [**最长无重复子串的长度**](https://github.com/dengdasam/algorithm_practice/blob/master/Part7_StringQuestion/maxUnique.py)
+
+**数论** `【本仓库新增】` <br>
+
+* [**GCD 与扩展欧几里得**](Part8_Math/Code11_GCD.py) 辗转相除、贝祖等式 `a*x+b*y=gcd(a,b)`、模逆元
+* [**素数筛**](Part8_Math/Code11_PrimeSieve.py) 试除法 / 埃氏筛 / 线性筛（含 spf 表）/ 区间筛 / 质因数分解
+* [**快速幂取模**](Part8_Math/Code11_ModPow.py) 二进制拆分、矩阵快速幂加速斐波那契、欧拉降幂
+* [**组合数**](Part8_Math/Code11_Combination.py) 帕斯卡递推 / 阶乘+逆元 / 卢卡斯定理
 
 ### 4. 算法基础
 

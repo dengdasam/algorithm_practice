@@ -16,6 +16,10 @@
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
             Part1_Array/Code6_MonotonicStack.py
+  数论      Part8_Math/Code11_GCD.py
+            Part8_Math/Code11_PrimeSieve.py
+            Part8_Math/Code11_ModPow.py
+            Part8_Math/Code11_Combination.py
 """
 import os
 import random
@@ -26,7 +30,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array"):
+for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array", "Part8_Math"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 
 
@@ -469,3 +473,285 @@ def test_单调栈_每日温度():
 
     temps = [73, 74, 75, 71, 69, 72, 76, 73]
     assert daily_temperatures(temps) == [1, 1, 4, 2, 1, 1, -1, -1]
+
+
+# ═══════════════════ 数论 ═══════════════════
+
+def test_gcd_与内置math一致():
+    import math
+    from Code11_GCD import gcd, gcd_recursive, gcd_bruteforce
+
+    for _ in range(300):
+        a = random.randint(-300, 300)
+        b = random.randint(-300, 300)
+        assert gcd(a, b) == math.gcd(a, b)
+        assert gcd_recursive(a, b) == math.gcd(a, b)
+        assert gcd_bruteforce(a, b) == math.gcd(a, b)
+
+
+def test_lcm_与暴力一致():
+    from Code11_GCD import lcm, lcm_bruteforce
+
+    for _ in range(200):
+        a = random.randint(0, 120)
+        b = random.randint(0, 120)
+        assert lcm(a, b) == lcm_bruteforce(a, b)
+
+
+def test_扩展欧几里得_贝祖等式成立():
+    import math
+    from Code11_GCD import ext_gcd, ext_gcd_recursive
+
+    for _ in range(300):
+        a = random.randint(-300, 300)
+        b = random.randint(-300, 300)
+        if a == 0 and b == 0:
+            continue
+        for fn in (ext_gcd, ext_gcd_recursive):
+            g, x, y = fn(a, b)
+            assert g == math.gcd(a, b)
+            assert a * x + b * y == g
+
+
+def test_模逆元_与暴力一致():
+    from Code11_GCD import mod_inverse, mod_inverse_bruteforce, mod_inverse_fermat
+
+    for _ in range(300):
+        a = random.randint(0, 150)
+        m = random.randint(2, 150)
+        inv = mod_inverse(a, m)
+        assert inv == mod_inverse_bruteforce(a, m)
+        if inv is not None:
+            assert a * inv % m == 1
+
+
+def test_模逆元_不存在时返回None():
+    from Code11_GCD import mod_inverse
+
+    assert mod_inverse(4, 8) is None       # gcd(4,8)=4
+    assert mod_inverse(6, 9) is None       # gcd(6,9)=3
+    assert mod_inverse(0, 7) is None
+
+
+def test_素数试除_与筛法一致():
+    from Code11_PrimeSieve import is_prime, primes_trial
+
+    for n in range(0, 500):
+        assert is_prime(n) == (n in primes_trial(500) if n >= 2 else False)
+    assert is_prime(7919)                     # 第 1000 个素数
+    assert not is_prime(7917)
+
+
+def test_三种筛法结果完全一致():
+    from Code11_PrimeSieve import (
+        primes_trial, sieve_eratosthenes, sieve_eratosthenes_bitset, sieve_linear,
+    )
+
+    for n in [0, 1, 2, 3, 4, 10, 100, 999, 1000, 5000]:
+        a = primes_trial(n)
+        b = sieve_eratosthenes(n)
+        c = sieve_eratosthenes_bitset(n)
+        d, _ = sieve_linear(n)
+        assert a == b == c == d
+
+
+def test_线性筛_每个合数只筛一次():
+    from Code11_PrimeSieve import sieve_linear
+
+    n = 2000
+    primes, spf = sieve_linear(n)
+    prime_set = set(primes)
+
+    for i in range(2, n + 1):
+        p = spf[i]
+        assert p in prime_set              # spf 必须是质数
+        assert i % p == 0                  # 且必须整除 i
+        # 关键：p 必须是最小的那个——从 2 开始往上找，
+        # 第一个能整除 i 的质数就必须等于 p，找到后立刻停
+        for q in primes:
+            if i % q == 0:
+                assert q == p, 'i=%d 的最小质因数是 %d，但 spf 给出 %d' % (i, q, p)
+                break
+
+
+def test_质因数分解_与朴素一致():
+    from Code11_PrimeSieve import sieve_linear, factorize, factorize_simple
+
+    _, spf = sieve_linear(3000)
+    for n in range(2, 3001):
+        assert factorize(n, spf) == factorize_simple(n)
+
+
+def test_区间筛_与全筛一致():
+    from Code11_PrimeSieve import sieve_segment, sieve_eratosthenes
+
+    for lo, hi in [(1, 1), (1, 2), (2, 2), (4, 4), (1, 50), (90, 200), (999, 1300)]:
+        assert sieve_segment(lo, hi) == [p for p in sieve_eratosthenes(hi) if p >= lo]
+    # 大区间小窗口，只需验证结果本身是素数
+    res = sieve_segment(10 ** 12, 10 ** 12 + 300)
+    from Code11_PrimeSieve import is_prime
+    for p in res:
+        assert is_prime(p)
+
+
+def test_快速幂_与内置一致():
+    from Code11_ModPow import power, power_recursive
+
+    for b in range(-6, 7):
+        for e in range(0, 25):
+            assert power(b, e) == b ** e
+            assert power_recursive(b, e) == b ** e
+
+
+def test_快速幂取模_与内置pow一致():
+    from Code11_ModPow import power_mod
+
+    random.seed(12345)
+    for _ in range(800):
+        b = random.randint(-10 ** 6, 10 ** 6)
+        e = random.randint(0, 10 ** 5)
+        m = random.randint(1, 10 ** 9 + 7)
+        assert power_mod(b, e, m) == pow(b, e, m)
+
+
+def test_快速幂取模_边界():
+    from Code11_ModPow import power_mod
+
+    assert power_mod(5, 3, 1) == 0        # mod=1 恒为 0
+    assert power_mod(5, 0, 7) == 1        # 指数 0
+    assert power_mod(0, 0, 7) == 1
+    assert power_mod(0, 5, 7) == 0
+    assert power_mod(-3, 3, 7) == pow(-3, 3, 7)
+
+
+def test_矩阵快速幂_斐波那契与递推一致():
+    from Code11_ModPow import fib_matrix, fib_naive
+
+    for n in range(0, 150):
+        assert fib_matrix(n) == fib_naive(n)
+    for n in range(0, 150):
+        assert fib_matrix(n, 97) == fib_naive(n, 97)
+    assert fib_matrix(100) == 354224848179261915075
+
+
+def test_矩阵乘_单位矩阵与结合律():
+    from Code11_ModPow import mat_mul, mat_pow
+
+    a = [[1, 2], [3, 4]]
+    eye = [[1, 0], [0, 1]]
+    assert mat_mul(a, eye) == a
+    assert mat_mul(eye, a) == a
+    # 结合律
+    b = [[2, 0], [1, 5]]
+    c = [[0, 1], [6, 2]]
+    assert mat_mul(mat_mul(a, b), c) == mat_mul(a, mat_mul(b, c))
+    # 快速幂 vs 朴素连乘
+    naive = eye
+    for _ in range(5):
+        naive = mat_mul(naive, a)
+    assert mat_pow(a, 5) == naive
+
+
+def test_欧拉函数():
+    from Code11_ModPow import euler_phi
+
+    assert [euler_phi(i) for i in range(1, 11)] == [1, 1, 2, 2, 4, 2, 6, 4, 6, 4]
+    assert euler_phi(100) == 40
+    assert euler_phi(1) == 1
+    # 质数的 φ = p-1
+    for p in [2, 3, 5, 7, 97, 997]:
+        assert euler_phi(p) == p - 1
+
+
+def test_帕斯卡递推_与math_comb一致():
+    import math
+    from Code11_Combination import comb_pascal
+
+    for n in range(0, 45):
+        for k in range(0, n + 1):
+            assert comb_pascal(n, k) == math.comb(n, k)
+
+
+def test_帕斯卡_边界():
+    from Code11_Combination import comb_pascal
+
+    assert comb_pascal(5, 0) == 1
+    assert comb_pascal(5, 5) == 1
+    assert comb_pascal(5, 6) == 0
+    assert comb_pascal(5, -1) == 0
+    assert comb_pascal(0, 0) == 1
+    assert comb_pascal(10, 3) == comb_pascal(10, 7)   # 对称性
+
+
+def test_杨辉三角表_全表正确():
+    import math
+    from Code11_Combination import comb_pascal_table
+
+    n = 40
+    table = comb_pascal_table(n)
+    for i in range(n + 1):
+        for j in range(i + 1):
+            assert table[i][j] == math.comb(i, j)
+    # 带取模的版本
+    mod = 97
+    t2 = comb_pascal_table(n, mod)
+    for i in range(n + 1):
+        for j in range(i + 1):
+            assert t2[i][j] == math.comb(i, j) % mod
+
+
+def test_阶乘逆元_与math_comb取模一致():
+    import math
+    from Code11_Combination import precompute_factorials, comb_fact
+
+    mod = 998244353
+    fact, inv_fact = precompute_factorials(300, mod)
+    for n in range(0, 301):
+        for k in range(0, n + 1, 5):
+            assert comb_fact(n, k, fact, inv_fact, mod) == math.comb(n, k) % mod
+
+
+def test_阶乘逆元_逆元正确性():
+    from Code11_Combination import precompute_factorials
+
+    mod = 10 ** 9 + 7
+    fact, inv_fact = precompute_factorials(100, mod)
+    for i in range(0, 101):
+        assert fact[i] * inv_fact[i] % mod == 1
+
+
+def test_单点组合数_与查表一致():
+    from Code11_Combination import precompute_factorials, comb_fact, comb_fact_single
+
+    mod = 998244353
+    fact, inv_fact = precompute_factorials(200, mod)
+    for _ in range(150):
+        n = random.randint(0, 200)
+        k = random.randint(0, n)
+        assert comb_fact_single(n, k, mod) == comb_fact(n, k, fact, inv_fact, mod)
+
+
+def test_卢卡斯定理_与直接取模一致():
+    import math
+    from Code11_Combination import comb_lucas
+
+    for p in [2, 3, 5, 7, 11, 97]:
+        for n in range(0, 150):
+            for k in range(0, n + 1, 9):
+                assert comb_lucas(n, k, p) == math.comb(n, k) % p
+
+
+def test_卢卡斯_某一位k大于n时为0():
+    from Code11_Combination import comb_lucas
+
+    # k > n 直接为 0
+    assert comb_lucas(5, 6, 7) == 0
+    # n 很大时，拆位后出现 k_i > n_i 则为 0
+    assert comb_lucas(10 ** 18, 10 ** 6, 1009) == 0
+
+
+def test_组合数求和等于2的n次方():
+    from Code11_Combination import comb_pascal
+
+    for n in [5, 10, 15]:
+        assert sum(comb_pascal(n, k) for k in range(n + 1)) == 2 ** n
