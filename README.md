@@ -73,6 +73,67 @@ python -m pytest tests/ -v
 这些在测试里都用兼容方式处理了，读代码时留意即可。
 
 ---
+
+## 本仓库新增的内容
+
+> **归属声明**：以下 12 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。
+> 它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
+
+来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，
+没有区间查询结构）。补充了三个方向共 12 个文件，每个都含可运行演示与对拍验证。
+
+### 一、图论补齐（4 个）
+
+| 文件 | 说明 |
+|---|---|
+| [`Part5_Graph/Code5_Floyd.py`](Part5_Graph/Code5_Floyd.py) | Floyd-Warshall，多源最短路，支持负权边，O(V³) |
+| [`Part5_Graph/Code5_BellmanFord.py`](Part5_Graph/Code5_BellmanFord.py) | Bellman-Ford，单源且支持负权边，可检测负权环 |
+| [`Part5_Graph/Code5_Tarjan.py`](Part5_Graph/Code5_Tarjan.py) | Tarjan 强连通分量，含缩点，O(V+E) |
+| [`Part5_Graph/Code5_AStar.py`](Part5_Graph/Code5_AStar.py) | A\* 启发式搜索，含「扩展节点数」与 Dijkstra 的实测对比 |
+
+补充理由：原有的 7 个图算法全是单源、无负权；Floyd 与 Bellman-Ford 是硬缺口。
+
+### 二、DP 补齐（4 个）
+
+| 文件 | 说明 |
+|---|---|
+| [`Part6_Recursion_DP/Code9_LIS.py`](Part6_Recursion_DP/Code9_LIS.py) | 最长递增子序列，暴力 / O(n²) / O(n log n) 三种解对照 |
+| [`Part6_Recursion_DP/Code9_LCS.py`](Part6_Recursion_DP/Code9_LCS.py) | 最长公共子序列，含滚动数组与「子串 vs 子序列」的区别 |
+| [`Part6_Recursion_DP/Code9_EditDistance.py`](Part6_Recursion_DP/Code9_EditDistance.py) | 编辑距离，含操作序列还原 |
+| [`Part6_Recursion_DP/Code9_StockTrade.py`](Part6_Recursion_DP/Code9_StockTrade.py) | 股票买卖四题（一次 / 无限次 / 最多两次 / 含冷冻期），状态机 DP |
+
+补充理由：原有的 DP 几乎都是「背包类」，缺少序列对齐（LCS/编辑距离）
+和状态机（股票）这两大类。
+
+### 三、数据结构补齐（4 个）
+
+| 文件 | 说明 |
+|---|---|
+| [`Part3_Tree/Code10_FenwickTree.py`](Part3_Tree/Code10_FenwickTree.py) | 树状数组，单点修改 + 前缀和，均 O(log n) |
+| [`Part3_Tree/Code10_SegmentTree.py`](Part3_Tree/Code10_SegmentTree.py) | 线段树，带懒标记的区间加与区间查询 |
+| [`Part1_Array/Code6_LRUCache.py`](Part1_Array/Code6_LRUCache.py) | LRU 缓存，手写双向链表 + 哈希表，另附 OrderedDict 版 |
+| [`Part1_Array/Code6_MonotonicStack.py`](Part1_Array/Code6_MonotonicStack.py) | 单调栈，下一个更大/更小、柱状图最大矩形、每日温度 |
+
+补充理由：区间查询结构（树状数组/线段树）原本完全空白。
+
+### 新增内容的测试
+
+以上 12 个文件都有对应测试，集中在
+[`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
+与测试来源代码的用例分开，便于区分归属。
+
+测试策略同样是「独立对拍」，不是自说自话：
+
+* Floyd ↔ 逐个源点跑 Dijkstra；Bellman-Ford ↔ Floyd
+* Tarjan ↔ 暴力求可达集；缩点后必须仍是 DAG
+* A\* ↔ 同一网格上的 Dijkstra，代价必须相同
+* LIS / LCS / 编辑距离 / 股票 ↔ 各自写成递归暴力版对拍
+* 树状数组、线段树 ↔ 朴素数组模拟（含随机区间加）
+* LRU ↔ OrderedDict 实现，内部淘汰顺序也必须一致
+* 单调栈 ↔ 双重循环暴力
+
+---
+
 ## 基础篇
 ### 1. 基本排序算法
 * [冒泡排序](https://github.com/dengdasam/algorithm_practice/blob/master/Part0_Sort/Code1_BubbleSort.py "Code1_BubbleSort.py")
