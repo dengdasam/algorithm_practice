@@ -2,27 +2,42 @@
 
 [![CI](https://github.com/dengdasam/algorithm_practice/actions/workflows/ci.yml/badge.svg)](https://github.com/dengdasam/algorithm_practice/actions/workflows/ci.yml)
 
-> **关于本仓库**
->
-> 本仓库基于 [lianyingteng/algorithm_practice](https://github.com/lianyingteng/algorithm_practice) 派生（fork）。
-> 原始代码与文档的著作权归原作者所有，**原仓库未声明开源许可证，保留所有权利**。
->
-> 本仓库仅用于个人学习、整理与实践，未主张对原始内容的任何权利。
-> 如原作者认为有不妥之处，请联系删除。
->
-> ---
->
-> **原仓库**：[lianyingteng/algorithm_practice](https://github.com/lianyingteng/algorithm_practice)（最后更新于 2018-03-29）
-> **本仓库**：在上述基础上做的维护与补充
+## 来源与所有权
+
+本仓库是一份**独立维护**的 Python 算法练习代码集。
+
+其中最初的算法示例与配套文档来自：
+
+* **来源仓库**：[lianyingteng/algorithm_practice](https://github.com/lianyingteng/algorithm_practice)
+* **来源作者**：[@lianyingteng](https://github.com/lianyingteng)
+* 来源仓库最后更新于 2018-03-29
+
+### 权利归属
+
+**这部分内容的著作权完整归原作者所有。**
+
+来源仓库**没有附带任何开源许可证，也没有在 README 中声明授权条款**。按照《伯尔尼公约》
+与 GitHub 服务条款的默认规则，未声明许可证即表示**保留所有权利（All Rights Reserved）**，
+并不自动授予复制、修改、再分发或商用的许可。因此：
+
+* 本仓库**不对来源代码主张任何著作权**，也不对其重新授权；
+* 本仓库的存在目的仅为个人学习、阅读与实践整理；
+* 任何人要将这部分内容用于学习以外的用途（尤其是商用或再分发），
+  须自行向原作者取得授权；
+* 若原作者认为本仓库的存在有不妥之处，请通过 Issue 联系，将立即删除相关内容。
+
+本仓库新增的部分（缺陷修复、示例补充、测试、CI 配置等）同样**不改变**来源内容的授权状态。
+
+详见 [`NOTICE`](NOTICE)。
 
 ---
 
-## 本仓库做了什么
+## 维护说明
 
-原仓库是一份 2018 年的 Python 2 时代学习笔记，83 个示例文件、约 5300 行代码。
-本次维护做了以下几件事，**不改变原有代码的组织方式与教学意图**：
+来源代码写作于 Python 2 时代，共 83 个示例文件、约 5300 行。
+本仓库在其基础上做了以下维护，**不改变原有代码的组织方式与教学意图**：
 
-1. **修正运行期错误**：原代码里有一批只有在真正调用时才会暴露的问题，统一修掉了，
+1. **修正运行期错误**：代码里有一批只有在真正调用时才会暴露的问题，统一修掉了，
    例如 `sys.maxSize` → `sys.maxsize`、`cur.data` → `cur.value`、
    未定义的 Java 风格异常、参数名与函数体不一致（`st1` / `str1`）、
    死循环条件（`while cur != head`）、`or` / `and` 写反等。
@@ -31,7 +46,7 @@
    `append()` 缺参数），已补成可运行的完整跳表。
 4. **增加测试**：`tests/` 下用 pytest 做随机对拍，覆盖排序、并查集、KMP、跳表、
    最小生成树、MaxTree、LCA、回文链表，并有一个「全仓库脚本都能跑通」的冒烟测试。
-5. **增加 CI**：GitHub Actions 在 Python 3.9 / 3.11 / 3.13 上跑全量测试。
+5. **增加 CI**：GitHub Actions 在 Python 3.10 / 3.11 / 3.13 上跑全量测试。
 
 ### 本地运行
 
@@ -48,7 +63,7 @@ python -m pytest tests/ -v
 
 ### 已知的风格问题
 
-以下属于原作者的代码风格，**本次未做改动**，以免产生大量无意义的 diff：
+以下属于来源代码原有的风格，**本仓库未做改动**，以免产生大量无意义的 diff：
 
 * 缩进混用 Tab（原文件全部是 Tab）；
 * 排序算法沿用 C/Java 风格：原地修改、返回 `None`、需要显式传 `length` 参数，
