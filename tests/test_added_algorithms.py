@@ -915,3 +915,232 @@ def test_末尾0的个数():
         assert trailing_zeros(1 << k) == k
     assert trailing_zeros(108) == 2            # 108 = 0b1101100
     assert trailing_zeros(1) == 0
+
+
+# ═══════════════════ 子集枚举 ═══════════════════
+
+def test_全部子集_四种实现一致():
+    import itertools
+    from Code12_SubsetEnum import (
+        all_subsets, all_subsets_by_bitcheck, all_subsets_recursive,
+        all_subsets_generator,
+    )
+
+    for n in range(0, 10):
+        a = all_subsets(n)
+        b = all_subsets_by_bitcheck(n)
+        d = [elems for _, elems in all_subsets_generator(n)]
+        c = all_subsets_recursive(n)
+        assert a == b == d, n
+        # 递归版顺序不同，比较内容要归一化
+        assert sorted(map(tuple, a)) == sorted(map(tuple, c))
+        assert len(a) == 1 << n
+        for k in range(n + 1):
+            cnt = sum(1 for s in a if len(s) == k)
+            assert cnt == len(list(itertools.combinations(range(n), k)))
+
+
+def test_Gosper_与暴力一致():
+    from Code12_SubsetEnum import (
+        subsets_of_size, subsets_of_size_bruteforce, subsets_of_size_recursive,
+    )
+
+    for n in range(0, 12):
+        for k in range(0, n + 2):              # 含越界 k
+            g = subsets_of_size(n, k)
+            assert g == subsets_of_size_bruteforce(n, k), (n, k)
+            assert g == sorted(subsets_of_size_recursive(n, k)), (n, k)
+            assert all(x.bit_count() == k for x in g)
+            assert g == sorted(g)              # 严格递增
+
+
+def test_Gosper_边界():
+    from Code12_SubsetEnum import subsets_of_size
+
+    assert subsets_of_size(5, 0) == [0]         # 只有空集
+    assert subsets_of_size(5, 5) == [0b11111]
+    assert subsets_of_size(5, 6) == []
+    assert subsets_of_size(5, -1) == []
+    assert subsets_of_size(0, 0) == [0]
+
+
+def test_Gosper_单步popcount守恒():
+    from Code12_SubsetEnum import gosper_next
+
+    for x in range(1, 5000):
+        y = gosper_next(x)
+        assert y > x
+        assert y.bit_count() == x.bit_count()
+    with pytest.raises(ValueError):
+        gosper_next(0)
+
+
+def test_子集的子集_与暴力一致():
+    from Code12_SubsetEnum import submasks, submasks_desc_bruteforce
+
+    for mask in range(0, 400):
+        s = submasks(mask)
+        assert s == submasks_desc_bruteforce(mask), mask
+        assert len(s) == 1 << mask.bit_count()
+        assert s[0] == mask
+        assert s[-1] == 0
+        assert all(sub & mask == sub for sub in s)
+        for i in range(1, len(s)):
+            assert s[i] < s[i - 1]
+
+
+def test_子集的子集_总数是3的n次方():
+    from Code12_SubsetEnum import submasks_generator
+
+    for n in range(0, 11):
+        total = sum(1 for mask in range(1 << n) for _ in submasks_generator(mask))
+        assert total == 3 ** n
+
+
+def test_集合操作_与Python_set一致():
+    from Code12_SubsetEnum import (
+        set_to_mask, mask_to_set, set_size, has_element,
+        add_element, remove_element, toggle_element, complement,
+    )
+
+    random.seed(777)
+    for _ in range(200):
+        n = random.randint(1, 12)
+        elems = [i for i in range(n) if random.random() < 0.5]
+        mask = set_to_mask(elems)
+        assert mask_to_set(mask) == set(elems)
+        assert set_size(mask) == len(elems)
+        i = random.randint(0, n)
+        assert has_element(mask, i) == (i in elems)
+        assert mask_to_set(add_element(mask, i)) == set(elems) | {i}
+        assert mask_to_set(remove_element(mask, i)) == set(elems) - {i}
+        assert mask_to_set(toggle_element(mask, i)) == set(elems) ^ {i}
+        assert mask_to_set(complement(mask, n)) == set(range(n)) - set(elems)
+
+
+def test_子集的子集_负数报错():
+    from Code12_SubsetEnum import submasks, submasks_generator
+
+    with pytest.raises(ValueError):
+        submasks(-1)
+    # 生成器要迭代才执行
+    with pytest.raises(ValueError):
+        list(submasks_generator(-1))
+
+
+# ═══════════════════ 异或 ═══════════════════
+
+def _build_single(nums_val, n, times, exclude=()):
+    """构造：一个数出现 1 次，n 个不同的数各出现 times 次"""
+    out = [nums_val]
+    for _ in range(n):
+        v = random.randint(0, 800)
+        while v == nums_val or v in exclude:
+            v = random.randint(0, 800)
+        out.extend([v] * times)
+    random.shuffle(out)
+    return out
+
+
+def test_只出现一次_其余两次():
+    from Code12_XorTricks import single_number, single_number_bruteforce
+
+    random.seed(1001)
+    for _ in range(300):
+        val = random.randint(0, 800)
+        nums = _build_single(val, random.randint(1, 20), 2)
+        assert single_number(nums) == val
+        assert single_number_bruteforce(nums) == val
+
+
+def test_只出现一次_其余三次():
+    from Code12_XorTricks import (
+        single_number_ii_bitcount, single_number_ii_state_machine,
+        single_number_ii_bruteforce,
+    )
+
+    random.seed(1002)
+    for _ in range(200):
+        val = random.randint(0, 400)
+        nums = _build_single(val, random.randint(1, 15), 3)
+        want = single_number_ii_bruteforce(nums)
+        assert want == val
+        assert single_number_ii_bitcount(nums) == val
+        assert single_number_ii_state_machine(nums) == val
+
+
+def test_两个数只出现一次():
+    from Code12_XorTricks import two_single_numbers, two_single_numbers_bruteforce
+
+    random.seed(1003)
+    for _ in range(300):
+        a = random.randint(0, 800)
+        b = random.randint(0, 800)
+        while b == a:
+            b = random.randint(0, 800)
+        nums = [a, b]
+        for _ in range(random.randint(0, 15)):
+            v = random.randint(0, 800)
+            while v == a or v == b:
+                v = random.randint(0, 800)
+            nums.extend([v, v])
+        random.shuffle(nums)
+        got = two_single_numbers(nums)
+        assert got == (min(a, b), max(a, b))
+        assert got == two_single_numbers_bruteforce(nums)
+
+
+def test_两个数只出现一次_非法输入():
+    from Code12_XorTricks import two_single_numbers
+
+    with pytest.raises(ValueError):
+        two_single_numbers([1, 1, 2, 2])        # 没有落单的数
+    with pytest.raises(ValueError):
+        two_single_numbers([1, 2, 3])           # 三个落单的数
+
+
+def test_缺失数字_与求和法一致():
+    from Code12_XorTricks import missing_number, missing_number_by_sum
+
+    for n in range(1, 150):
+        for missing in [0, n // 2, n - 1]:
+            nums = [i for i in range(n + 1) if i != missing]
+            random.shuffle(nums)
+            assert missing_number(nums) == missing
+            assert missing_number_by_sum(nums) == missing
+
+
+def test_不用加号做加法_与内置一致():
+    from Code12_XorTricks import add_without_plus, add_without_plus_simple
+
+    for a in range(0, 120):
+        for b in range(0, 120):
+            assert add_without_plus(a, b) == a + b
+            assert add_without_plus_simple(a, b) == a + b
+    for _ in range(200):
+        a = random.randint(0, 0xFFFFFFFF)
+        b = random.randint(0, 0xFFFFFFFF - a)
+        assert add_without_plus(a, b) == a + b
+
+
+def test_不用加号做加法_边界():
+    from Code12_XorTricks import add_without_plus, add_without_plus_simple
+
+    assert add_without_plus(0, 0) == 0
+    assert add_without_plus(0, 7) == 7
+    assert add_without_plus(7, 0) == 7
+    assert add_without_plus(2147483647, 0) == 2147483647
+    for fn in (add_without_plus, add_without_plus_simple):
+        with pytest.raises(ValueError):
+            fn(-1, 1)
+    # 超出 32 位应报错而不是静默截断
+    with pytest.raises(ValueError):
+        add_without_plus(0xFFFFFFFF, 1)
+
+
+def test_异或和不能判断有无落单():
+    from Code12_XorTricks import single_number
+
+    # 两者的异或和都是 0，但一个有一个落单（0），一个没有
+    assert single_number([0, 1, 1]) == 0
+    assert single_number([1, 1, 2, 2]) == 0
