@@ -755,3 +755,163 @@ def test_组合数求和等于2的n次方():
 
     for n in [5, 10, 15]:
         assert sum(comb_pascal(n, k) for k in range(n + 1)) == 2 ** n
+
+
+# ═══════════════════ 位运算 ═══════════════════
+
+def test_lowbit_与暴力一致():
+    from Code12_BitBasics import lowbit, lowbit_bruteforce
+
+    for x in range(0, 3000):
+        assert lowbit(x) == lowbit_bruteforce(x), x
+
+
+def test_lowbit_性质():
+    from Code12_BitBasics import lowbit
+
+    assert lowbit(0) == 0
+    assert lowbit(1) == 1
+    assert lowbit(108) == 4
+    assert lowbit(64) == 64                    # 2 的幂，lowbit 等于自身
+    for x in range(1, 2000):
+        lb = lowbit(x)
+        assert lb != 0
+        assert lb & x == lb                    # lowbit 是 x 的子集
+        assert x % lb == 0                     # lowbit 必是 2 的幂且整除 x
+    for odd in range(1, 500, 2):
+        assert lowbit(odd) == 1
+
+
+def test_lowbit_负数报错():
+    import pytest
+    from Code12_BitBasics import lowbit, lowbit_index, iter_set_bits
+
+    for fn in (lowbit, lowbit_index):
+        with pytest.raises(ValueError):
+            fn(-1)
+    # iter_set_bits 是生成器：函数体要等迭代才开始执行，
+    # 所以必须 list() 一下才会真正跑到 ValueError
+    with pytest.raises(ValueError):
+        list(iter_set_bits(-1))
+
+
+def test_lowbit_index():
+    from Code12_BitBasics import lowbit_index
+
+    assert lowbit_index(0) == -1
+    assert lowbit_index(1) == 0
+    assert lowbit_index(2) == 1
+    assert lowbit_index(4) == 2
+    assert lowbit_index(108) == 2
+    for k in range(0, 40):
+        assert lowbit_index(1 << k) == k
+
+
+def test_枚举所有1位_可还原原数():
+    from Code12_BitBasics import iter_set_bits, popcount_builtin
+
+    for x in range(0, 2000):
+        bits = list(iter_set_bits(x))
+        assert sum(1 << b for b in bits) == x
+        assert len(bits) == popcount_builtin(x)
+        assert bits == sorted(bits)
+
+
+def test_判断2的幂_四种方法一致():
+    from Code12_BitBasics import (
+        is_power_of_two, is_power_of_two_bruteforce,
+        is_power_of_two_via_lowbit, is_power_of_two_via_popcount,
+    )
+
+    for x in range(0, 10000):
+        a = is_power_of_two(x)
+        assert a == is_power_of_two_bruteforce(x)
+        assert a == is_power_of_two_via_lowbit(x)
+        assert a == is_power_of_two_via_popcount(x)
+    for x in range(-500, 0):
+        assert is_power_of_two(x) is False
+
+
+def test_判断2的幂_边界():
+    from Code12_BitBasics import is_power_of_two
+
+    assert is_power_of_two(1) is True          # 2^0
+    assert is_power_of_two(0) is False         # 0 没有 1 位
+    assert is_power_of_two(-4) is False
+    assert is_power_of_two(6) is False         # 两个 1
+    for i in range(0, 60):
+        assert is_power_of_two(1 << i) is True
+
+
+def test_popcount_四种实现一致():
+    from Code12_BitBasics import (
+        popcount_naive, popcount_kernighan, popcount_table,
+        popcount_builtin, popcount_bruteforce,
+    )
+
+    for x in range(0, 10000):
+        c = popcount_builtin(x)
+        assert popcount_naive(x) == c
+        assert popcount_kernighan(x) == c
+        assert popcount_table(x) == c
+        assert popcount_bruteforce(x) == c
+
+
+def test_popcount_大数():
+    from Code12_BitBasics import popcount_kernighan, popcount_table, popcount_builtin
+
+    for x, want in [
+        (2 ** 64 - 1, 64),
+        (2 ** 100, 1),
+        ((1 << 200) - 1, 200),
+        (0, 0),
+    ]:
+        assert popcount_builtin(x) == want
+        assert popcount_kernighan(x) == want
+        assert popcount_table(x) == want
+
+
+def test_popcount_负数报错():
+    import pytest
+    from Code12_BitBasics import (
+        popcount_naive, popcount_kernighan, popcount_table, popcount_builtin,
+    )
+
+    for fn in (popcount_naive, popcount_kernighan, popcount_table, popcount_builtin):
+        with pytest.raises(ValueError):
+            fn(-1)
+
+
+def test_bit_length_与popcount区别():
+    from Code12_BitBasics import bit_length, popcount_builtin
+
+    assert bit_length(0) == 0
+    assert bit_length(0b1010) == 4             # 4 位跨度
+    assert popcount_builtin(0b1010) == 2       # 2 个 1
+    for x in [1, 2, 7, 8, 255, 256, 1000]:
+        assert bit_length(x) == len(bin(x)) - 2      # bin() 前缀 '0b' 占两位
+    # bit_length 是 x 的二进制长度，popcount 是其中 1 的个数，二者只在 x 全 1 时相等
+    for x in [1, 3, 7, 15, 255]:
+        assert bit_length(x) == popcount_builtin(x)
+    for x in [2, 8, 100, 1024]:
+        assert bit_length(x) > popcount_builtin(x)
+
+
+def test_抹掉最低位1():
+    from Code12_BitBasics import clear_lowest_bit, popcount_builtin
+
+    assert clear_lowest_bit(0) == 0
+    for x in range(1, 2000):
+        y = clear_lowest_bit(x)
+        assert popcount_builtin(y) == popcount_builtin(x) - 1
+        assert y < x
+
+
+def test_末尾0的个数():
+    from Code12_BitBasics import trailing_zeros
+
+    assert trailing_zeros(0) == -1
+    for k in range(0, 40):
+        assert trailing_zeros(1 << k) == k
+    assert trailing_zeros(108) == 2            # 108 = 0b1101100
+    assert trailing_zeros(1) == 0
