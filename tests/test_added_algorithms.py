@@ -1144,3 +1144,203 @@ def test_异或和不能判断有无落单():
     # 两者的异或和都是 0，但一个有一个落单（0），一个没有
     assert single_number([0, 1, 1]) == 0
     assert single_number([1, 1, 2, 2]) == 0
+
+
+# ═══════════════════ 状态压缩 DP ═══════════════════
+
+def test_TSP_与全排列暴力一致():
+    from Code13_BitmaskDP import tsp, tsp_bruteforce, path_length
+
+    random.seed(3001)
+    for _ in range(30):
+        n = random.randint(2, 7)
+        dist = [[0 if i == j else random.randint(1, 50) for j in range(n)] for i in range(n)]
+        got, gp = tsp(dist)
+        want, _ = tsp_bruteforce(dist)
+        assert got == want, (dist, got, want)
+        # 还原的路径必须合法：恰好含每个城市一次，且长度等于答案
+        assert sorted(gp) == list(range(n))
+        assert path_length(dist, gp) == got
+
+
+def test_TSP_边界():
+    from Code13_BitmaskDP import tsp
+
+    assert tsp([]) == (0, [])
+    assert tsp([[0]]) == (0, [0])
+    # 两个城市：来回一趟
+    assert tsp([[0, 3], [4, 0]]) == (7, [0, 1])
+
+
+def test_TSP_非对称矩阵():
+    from Code13_BitmaskDP import tsp, tsp_bruteforce
+
+    # 非对称：i->j 与 j->i 不同
+    dist = [
+        [0, 1, 9],
+        [2, 0, 3],
+        [8, 4, 0],
+    ]
+    got, _ = tsp(dist)
+    want, _ = tsp_bruteforce(dist)
+    assert got == want
+
+
+def test_N皇后_解数与已知序列一致():
+    from Code13_BitmaskDP import n_queens_count
+
+    # 已知序列：n=1..10
+    expected = {1: 1, 2: 0, 3: 0, 4: 2, 5: 10, 6: 4, 7: 40, 8: 92, 9: 352, 10: 724}
+    for n, want in expected.items():
+        assert n_queens_count(n) == want, n
+
+
+def test_N皇后_位运算与朴素版一致():
+    from Code13_BitmaskDP import n_queens_solutions, n_queens_plain
+
+    for n in range(1, 9):
+        a = n_queens_solutions(n)
+        b = n_queens_plain(n)
+        assert len(a) == len(b), n
+        assert sorted(map(tuple, a)) == sorted(map(tuple, b)), n
+
+
+def test_N皇后_每个解都合法():
+    from Code13_BitmaskDP import n_queens_solutions, check_queens
+
+    for n in range(1, 9):
+        for sol in n_queens_solutions(n):
+            ok, msg = check_queens(sol)
+            assert ok, (n, sol, msg)
+
+
+def test_N皇后_边界():
+    from Code13_BitmaskDP import n_queens_count, n_queens_solutions
+
+    assert n_queens_count(0) == 0
+    assert n_queens_solutions(0) == []
+    assert n_queens_count(2) == 0
+    assert n_queens_count(3) == 0
+
+
+def test_铺砖_与暴力一致():
+    from Code13_BitmaskDP import tiling_ways, tiling_ways_bruteforce
+
+    for r in range(1, 5):
+        for c in range(1, 7):
+            if r * c > 20:
+                continue
+            a = tiling_ways(r, c)
+            b = tiling_ways_bruteforce(r, c)
+            assert a == b, (r, c, a, b)
+
+
+def test_铺砖_已知数值():
+    from Code13_BitmaskDP import tiling_ways
+
+    # 经典的小规模骨牌覆盖方案数
+    assert tiling_ways(2, 2) == 2
+    assert tiling_ways(2, 3) == 3
+    assert tiling_ways(2, 4) == 5
+    assert tiling_ways(3, 3) == 0        # 奇数格
+    assert tiling_ways(4, 4) == 36
+    assert tiling_ways(5, 6) == 1183
+
+
+def test_铺砖_奇偶对称():
+    from Code13_BitmaskDP import tiling_ways
+
+    # 转置后方案数不变（内部会交换 rows/cols，这里验证交换逻辑正确）
+    for r, c in [(2, 3), (3, 4), (4, 5), (2, 6)]:
+        assert tiling_ways(r, c) == tiling_ways(c, r)
+
+
+def test_铺砖_边界():
+    from Code13_BitmaskDP import tiling_ways
+
+    assert tiling_ways(0, 5) == 0
+    assert tiling_ways(5, 0) == 0
+    assert tiling_ways(1, 1) == 0        # 1 格放不下骨牌
+    assert tiling_ways(1, 2) == 1        # 横放一张
+    assert tiling_ways(2, 1) == 1
+
+
+def test_等和子集_与桶回溯一致():
+    from Code13_BitmaskDP import can_partition_k_subsets, can_partition_k_subsets_bruteforce
+
+    random.seed(3002)
+    for _ in range(150):
+        k = random.randint(2, 4)
+        m = random.randint(3, 9)
+        nums = [random.randint(1, 8) for _ in range(m)]
+        a = can_partition_k_subsets(nums, k)
+        b = can_partition_k_subsets_bruteforce(nums, k)
+        assert a == b, (nums, k, a, b)
+
+
+def test_等和子集_经典用例():
+    from Code13_BitmaskDP import can_partition_k_subsets
+
+    assert can_partition_k_subsets([4, 3, 2, 3, 5, 2, 1], 4) is True
+    assert can_partition_k_subsets([1, 2, 3, 4], 3) is False    # 总和 10 不被 3 整除
+    assert can_partition_k_subsets([1, 1, 1, 1], 4) is True
+    assert can_partition_k_subsets([2, 2, 2, 2, 3, 4, 5], 4) is False
+
+
+def test_等和子集_构造有解必然为True():
+    from Code13_BitmaskDP import can_partition_k_subsets
+
+    random.seed(3003)
+    for _ in range(100):
+        k = random.randint(2, 4)
+        base = random.randint(1, 6)
+        nums = []
+        for _ in range(k):
+            s = 0
+            while s < base:                       # 每份凑出 base
+                v = min(base - s, random.randint(1, base - s))
+                nums.append(v)
+                s += v
+        random.shuffle(nums)
+        assert can_partition_k_subsets(nums, k) is True, (nums, k)
+
+
+def test_等和子集_边界():
+    from Code13_BitmaskDP import can_partition_k_subsets
+
+    assert can_partition_k_subsets([], 0) is True
+    assert can_partition_k_subsets([], 1) is False
+    assert can_partition_k_subsets([1], 0) is False
+    assert can_partition_k_subsets([5], 1) is True
+    assert can_partition_k_subsets([5, 5], 2) is True
+    assert can_partition_k_subsets([1, 5], 2) is False        # 最大元素超过 target
+
+
+def test_子集和最小差_与背包一致():
+    from Code13_BitmaskDP import min_subset_sum_diff, min_subset_sum_diff_dp
+
+    random.seed(3004)
+    for _ in range(100):
+        m = random.randint(1, 12)
+        nums = [random.randint(0, 40) for _ in range(m)]
+        assert min_subset_sum_diff(nums) == min_subset_sum_diff_dp(nums), nums
+
+
+def test_子集和最小差_经典用例():
+    from Code13_BitmaskDP import min_subset_sum_diff
+
+    assert min_subset_sum_diff([1, 6, 11, 5]) == 1            # {1,6,5}=12 vs {11}=11
+    assert min_subset_sum_diff([1, 2, 3, 4]) == 0             # {1,4} vs {2,3}
+    assert min_subset_sum_diff([]) == 0
+    assert min_subset_sum_diff([7]) == 7
+
+
+def test_状压DP_规模上限保护():
+    from Code13_BitmaskDP import tsp, min_subset_sum_diff, tiling_ways
+
+    with pytest.raises(ValueError):
+        tsp([[0] * 19 for _ in range(19)])
+    with pytest.raises(ValueError):
+        min_subset_sum_diff([1] * 21)
+    with pytest.raises(ValueError):
+        tiling_ways(16, 16)

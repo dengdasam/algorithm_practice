@@ -76,11 +76,11 @@ python -m pytest tests/ -v
 
 ## 本仓库新增的内容
 
-> **归属声明**：以下 19 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。
+> **归属声明**：以下 20 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。
 > 它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
 
 来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，
-没有区间查询结构，数论与位运算部分完全空白）。补充了五个方向共 19 个文件，
+没有区间查询结构，数论、位运算、状态压缩部分完全空白）。补充了五个方向共 20 个文件，
 每个都含可运行演示与对拍验证。
 
 ### 一、图论补齐（4 个）
@@ -94,7 +94,7 @@ python -m pytest tests/ -v
 
 补充理由：原有的 7 个图算法全是单源、无负权；Floyd 与 Bellman-Ford 是硬缺口。
 
-### 二、DP 补齐（4 个）
+### 二、DP 补齐（5 个）
 
 | 文件 | 说明 |
 |---|---|
@@ -102,9 +102,29 @@ python -m pytest tests/ -v
 | [`Part6_Recursion_DP/Code9_LCS.py`](Part6_Recursion_DP/Code9_LCS.py) | 最长公共子序列，含滚动数组与「子串 vs 子序列」的区别 |
 | [`Part6_Recursion_DP/Code9_EditDistance.py`](Part6_Recursion_DP/Code9_EditDistance.py) | 编辑距离，含操作序列还原 |
 | [`Part6_Recursion_DP/Code9_StockTrade.py`](Part6_Recursion_DP/Code9_StockTrade.py) | 股票买卖四题（一次 / 无限次 / 最多两次 / 含冷冻期），状态机 DP |
+| [`Part6_Recursion_DP/Code13_BitmaskDP.py`](Part6_Recursion_DP/Code13_BitmaskDP.py) | **状态压缩 DP**：TSP 旅行商、N 皇后（位运算）、棋盘骨牌覆盖、k 等和子集 |
 
 补充理由：原有的 DP 几乎都是「背包类」，缺少序列对齐（LCS/编辑距离）
-和状态机（股票）这两大类。
+和状态机（股票）这两大类。状态压缩是第三大类——当状态本身是个**集合**
+（去过哪些城市、哪些格子被占）时，必须把集合编码成整数才能当数组下标。
+
+`Code13_BitmaskDP.py` 覆盖四个难度递进的场景：
+
+| 题目 | 状态定义 | 复杂度 |
+|---|---|---|
+| TSP 旅行商 | `dp[mask][u]` = 已访问 mask、停在 u 的最小代价 | O(2^n · n²) |
+| N 皇后 | `cols / diag1 / diag2` 三个整数代替三个布尔数组 | 分支数大幅减少 |
+| 棋盘骨牌覆盖 | `dp[mask]` = 本列哪几行被上一列占住 | O(cols · 合法状态对) |
+| k 个等和子集 | `dp[mask]` = 已用元素集合是否可达 | O(2^n · n) |
+
+两个实测结论：
+
+1. **状压 DP 不是万能锤子**。「子集和最小差」这道题既有状压解（O(2^n)）
+   也有一维背包解（O(n·总和)），实测 n=20 时状压 210ms、背包 1.4ms，
+   **背包快 150 倍**。只有状态「必须记住是哪几个元素」时（如 TSP 的访问顺序、
+   等和子集的具体分组），才值得付出 2^n 的代价。
+2. **N 皇后的位运算版**没有改变算法复杂度（仍是回溯），只是把「三个布尔数组的
+   冲突查询」压成「一次位与」。n=12 时 297ms，比朴素数组版常数更小。
 
 ### 三、数据结构补齐（4 个）
 
@@ -188,7 +208,7 @@ python -m pytest tests/ -v
 
 ### 新增内容的测试
 
-以上 19 个文件都有对应测试，集中在
+以上 20 个文件都有对应测试，集中在
 [`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
 与测试来源代码的用例分开，便于区分归属。
 
@@ -221,6 +241,11 @@ python -m pytest tests/ -v
 * 两个落单 ↔ `lowbit` 分组 / `Counter`；非法输入（全成对、三个落单）须报错
 * 缺失数字 ↔ `求和相减法`
 * 不用 `+` 做加法 ↔ 内置 `+`；负数与 32 位溢出须报错
+* TSP ↔ 全排列暴力；还原出的路径必须恰好含每个城市一次，且长度等于答案
+* N 皇后 ↔ 朴素布尔数组回溯版，解集必须完全相同；每个解都过合法性校验
+* 棋盘覆盖 ↔ 逐格回溯暴力（1×1 到 4×6 全部尺寸）；转置后方案数不变
+* k 等和子集 ↔ 桶回溯；另构造「必定有解」的用例，确保不是退化成全 False
+* 子集和最小差 ↔ 一维背包（同时暴露状压在这题上并不划算）
 
 ---
 
@@ -383,3 +408,4 @@ python -m pytest tests/ -v
 
 * [**完全背包问题**](https://github.com/dengdasam/algorithm_practice/blob/master/Part6_Recursion_DP/Code7_Knapsack.py)
 * [**邮局选址问题**](https://github.com/dengdasam/algorithm_practice/blob/master/Part6_Recursion_DP/Code8_MinDistance.py)
+* [**状态压缩 DP**](Part6_Recursion_DP/Code13_BitmaskDP.py) `【本仓库新增】` TSP 旅行商 / N 皇后位运算 / 棋盘骨牌覆盖 / k 等和子集
