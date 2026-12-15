@@ -22,7 +22,12 @@ def merge(arr, l, mid, r):
 
 	while p1 <= mid and p2 <= r:
 		if arr[p1] < arr[p2]:
-			res += arr[p1] * (r-p2+1) ###
+			# 两半各自已递归排好序，故右半区从 p2 起是「剩余元素的最小值」。
+			# arr[p1] 比 arr[p2] 还小，就必然比 p2..r 这 (r-p2+1) 个数都小，
+			# 于是这 (r-p2+1) 个小和全部由 arr[p1] 贡献，一次乘法算完即可——
+			# 这正是小和问题能做到 O(n log n) 而不是 O(n²) 的关键。
+			# 反之 arr[p1] >= arr[p2] 时右半区不贡献，交给右半区递归自己算。
+			res += arr[p1] * (r-p2+1)
 			helpArr.append(arr[p1]); p1+=1
 		else:
 			helpArr.append(arr[p2]); p2+=1
@@ -39,7 +44,10 @@ def merge(arr, l, mid, r):
 
 
 def comparator(arr):
-	if arr == None and len(arr) < 2:
+	# 原写法是 and，但 arr 为 None 时 len(None) 会先抛 TypeError；
+	# 且空数组 / 单元素时因 arr != None 而跳过返回，靠后面的空循环才碰巧得 0。
+	# 与 minSum 的入口判断保持一致，改为 or。
+	if arr == None or len(arr) < 2:
 		return 0
 	
 	res = 0

@@ -58,7 +58,10 @@ def getMedian(arr, begin, end):
 	"""通过插入排序得到，中位数
 	"""
 	insertSort(arr, begin, end)
-	sum1 = begin + end  ###
+	# 中点写成 (begin + end) // 2，而不是 begin + (end - begin) // 2：
+	# 前者在 size 为偶数时取靠左的那个（size=2 时取 begin），
+	# 对 BFPRT 来说取哪个都行，只要「每组 5 个的中位数」口径统一即可。
+	sum1 = begin + end
 	mid = (sum1 // 2)
 	return arr[mid]
 
@@ -72,11 +75,14 @@ def insertSort(arr, begin, end):
 			o_i -= 1
 
 def partition(arr, begin, end, p):
-	"""划分过程
+	"""划分过程（荷兰国旗三向切分：< p | == p | > p）
+
+	less 指向「小于区」的最右端，more 指向「大于区」的最左端，
+	cur 是当前考察位置。三个区在 cur 扫过 end 之前逐步长大。
 	"""
 	less = begin - 1
 	more = end + 1
-	cur = begin  ####
+	cur = begin
 
 	while cur < more:
 		if arr[cur] < p:

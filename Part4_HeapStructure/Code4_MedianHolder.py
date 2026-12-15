@@ -22,7 +22,10 @@ class MedianHolder(object):
 			pass
 
 
-	def addNumber(self, val): ### **
+	# 入堆规则：比大根堆堆顶小的进大根堆，否则进小根堆。
+	# 压完必须调一次 __modifyTwoHeapSize，把两堆大小差压回 ≤ 1，
+	# 否则 getMedian 里「谁多谁就是中位数」的判断会失效。
+	def addNumber(self, val):
 		"""向结构中添加元素"""
 
 		if self.max_heap.size == 0:

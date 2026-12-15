@@ -62,7 +62,10 @@ class Trie(object):
 	def search(self, str1):
 		"""查询字符串
 		"""
-		if str1 == None or len(str1) == None:
+		# 原写法是 len(str1) == None，但 len() 永远返回 int，该条件恒为假，
+		# 导致传入空串时不会提前返回 False，而是走完空循环返回 node.end > 0。
+		# 与 insert / prefixNumber 的写法保持一致，改为 len(str1) == 0。
+		if str1 == None or len(str1) == 0:
 			return False
 
 		node = self.root

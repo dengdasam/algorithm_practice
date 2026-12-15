@@ -13,7 +13,10 @@ def process1(w, v, i, already, bag):
 	if already > bag:
 		return float('-inf')
 
-	if i == len(w): ####
+	# 递归边界：物品已经考虑完（i 走到末尾），没有物品可拿，剩余容量不再产生价值。
+	# 注意与上面 already > bag 的剪枝区分：那是「已经装超了」，返回 -inf 表示这条路作废；
+	# 这里是「正常走完」，返回 0 表示合法且无增量。
+	if i == len(w):
 		return 0
 
 	return max(
@@ -64,12 +67,6 @@ def maxValue3(w, v, bag):
 				)
 
 	return dp[0]
-
-
-
-
-
-###############
 
 
 if __name__ == '__main__':

@@ -11,7 +11,11 @@ def getLessIndex(arr):
 	if arr[0] < arr[1] or arr[len(arr)-1] < arr[len(arr)-2]:
 		return 0 if arr[0] < arr[1] else len(arr)-1
 
-	left, right = 1, len(arr) - 2 ###
+	# 上一行已经处理了 0 号与末尾两个位置（只要有一端是「往下走」就直接返回它）。
+	# 走到这里说明 arr[0] > arr[1] 且 arr[n-1] > arr[n-2]，
+	# 即数组从 0 号出发是往下、到末尾是往上，中间必然存在局部最小，
+	# 于是二分区间收窄为 [1, n-2]：两端已经排除，不用再判越界。
+	left, right = 1, len(arr) - 2
 	while left <= right:
 		mid = left + (right - left) // 2
 		if arr[mid] > arr[mid + 1]:

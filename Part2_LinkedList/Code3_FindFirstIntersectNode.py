@@ -73,16 +73,19 @@ def bothLoop(head1, loop1, head2, loop2):
 	"""判断两个有环单链表的第一个相交结点
 	"""
 	if loop1 == loop2:
+		# 两条链表在同一个入环点汇合：从 head 走到入环点这一段就是「尾巴」，
+		# 先各自数出尾巴长度，diff 就是两条尾巴的长度差（带符号，正表示 cur1 那条更长）。
 		cur1, cur2 = head1, head2
 		diff = 0
-		while cur1 != loop1: ###
+		while cur1 != loop1:
 			diff += 1
 			cur1 = cur1.next
-		while cur2 != loop2: ###
+		while cur2 != loop2:
 			diff -= 1
 			cur2 = cur2.next
 
-		cur1 = head1 if diff > 0 else head2 # long
+		# 长的先走 |diff| 步，之后两边同步前进，第一次相遇处就是第一个相交结点
+		cur1 = head1 if diff > 0 else head2
 		cur2 = head1 if cur1 == head2 else head2
 		diff = abs(diff)
 		while diff != 0:

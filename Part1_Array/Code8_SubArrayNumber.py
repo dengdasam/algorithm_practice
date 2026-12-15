@@ -31,12 +31,13 @@ def getNum_2(arr, num):
 
 	while l < len(arr):
 		while r < len(arr):
-			# qmax
+			# 维护 qmax 为「单调递减」队列：新元素比队尾大就把队尾弹掉，
+			# 保证队首始终是当前窗口的最大值
 			while len(qmax) != 0 and arr[qmax[-1]] <= arr[r]:
 				qmax.pop(-1)
 			qmax.append(r)
 
-			# qmin
+			# 同理维护 qmin 为「单调递增」队列，队首是当前窗口的最小值
 			while len(qmin) != 0 and arr[qmin[-1]] >= arr[r]:
 				qmin.pop(-1)
 			qmin.append(r)

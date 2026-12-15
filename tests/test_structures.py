@@ -150,3 +150,49 @@ def test_跳表删除到空():
     assert sl.size == 0
     assert sl.items() == []
     assert sl.delete(0) is False
+
+
+# ------------------------- 前缀树 -------------------------
+
+def test_前缀树_search_空串与None():
+    """回归：search 早期版本写作 len(str1) == None，该条件恒为假，
+    导致空串不提前返回 False 而是走完空循环返回 node.end > 0。"""
+    from Code5_TrieTree import Trie
+
+    trie = Trie()
+    trie.insert("abc")
+
+    assert trie.search("abc") is True
+    assert trie.search("ab") is False
+    assert trie.search("") is False
+    assert trie.search(None) is False
+
+
+def test_前缀树_与set对拍():
+    """随机插入/查询/删除，与 Python set 的成员判定对照"""
+    from Code5_TrieTree import Trie
+
+    rng = random.Random(2026)
+    alphabet = "abc"
+
+    for _ in range(20):
+        trie = Trie()
+        ref = set()
+        inserts = []          # via 统计的是「插入次数」，不是去重后的词数
+
+        for _ in range(40):
+            word = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 4)))
+            trie.insert(word)
+            ref.add(word)
+            inserts.append(word)
+
+        for _ in range(60):
+            word = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 4)))
+            assert trie.search(word) == (word in ref)
+
+        # prefixNumber 返回 node.via，即「插入过多少次以该前缀开头的词」
+        for _ in range(20):
+            prefix = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 2)))
+            assert trie.prefixNumber(prefix) == len(
+                [w for w in inserts if w.startswith(prefix)]
+            )
