@@ -1,9 +1,9 @@
 """本仓库新增算法的测试
 
-对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的 12 个文件，
+对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单：
+新增内容清单（21 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -12,6 +12,8 @@
             Part6_Recursion_DP/Code9_LCS.py
             Part6_Recursion_DP/Code9_EditDistance.py
             Part6_Recursion_DP/Code9_StockTrade.py
+            Part6_Recursion_DP/Code13_BitmaskDP.py
+            Part6_Recursion_DP/Code14_MatrixChain.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
@@ -20,6 +22,9 @@
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
             Part8_Math/Code11_Combination.py
+  位运算    Part8_Math/Code12_BitBasics.py
+            Part8_Math/Code12_SubsetEnum.py
+            Part8_Math/Code12_XorTricks.py
 """
 import os
 import random
@@ -1344,3 +1349,113 @@ def test_状压DP_规模上限保护():
         min_subset_sum_diff([1] * 21)
     with pytest.raises(ValueError):
         tiling_ways(16, 16)
+
+
+# ═══════════════════ 区间 DP（矩阵链乘） ═══════════════════
+
+def test_矩阵链乘_CLRS经典用例():
+    from Code14_MatrixChain import (matrix_chain_order, optimal_parenthesization,
+                                   matrix_chain_bruteforce)
+
+    p = [30, 35, 15, 5, 10, 20, 25]
+    assert matrix_chain_order(p) == 15125
+    assert matrix_chain_bruteforce(p) == 15125
+    assert optimal_parenthesization(p) == '((A1(A2A3))((A4A5)A6))'
+
+
+def test_矩阵链乘_三种算法随机对拍():
+    """DP / 记忆化 / 暴力枚举（枚举括号 + 栈式求值）三者必须一致"""
+    from Code14_MatrixChain import (matrix_chain_order, matrix_chain_recursive,
+                                   matrix_chain_bruteforce)
+
+    random.seed(3101)
+    for _ in range(25):
+        n = random.randint(1, 7)
+        p = [random.randint(1, 30) for _ in range(n + 1)]
+        a = matrix_chain_order(p)
+        b = matrix_chain_recursive(p)
+        c = matrix_chain_bruteforce(p)
+        assert a == b == c, (p, a, b, c)
+
+
+def test_矩阵链乘_还原方案独立求值():
+    """还原出的加括号方案，经独立的栈式求值器算出的代价必须等于 DP 最优值"""
+    from Code14_MatrixChain import (matrix_chain_order, optimal_parenthesization,
+                                   parenthesization_cost)
+
+    random.seed(3102)
+    for _ in range(40):
+        n = random.randint(1, 10)
+        p = [random.randint(1, 50) for _ in range(n + 1)]
+        expr = optimal_parenthesization(p)
+        assert parenthesization_cost(p, expr) == matrix_chain_order(p), (p, expr)
+
+
+def test_矩阵链乘_枚举加括号数量是Catalan():
+    from Code14_MatrixChain import all_parenthesizations
+
+    # Catalan(n-1)：1, 1, 2, 5, 14, 42, 132, 429
+    expect = [1, 1, 2, 5, 14, 42, 132, 429]
+    for n, want in enumerate(expect, 1):
+        got = all_parenthesizations(n)
+        assert len(got) == want, (n, len(got), want)
+        assert len(set(got)) == want, '加括号方案不应重复'
+
+
+def test_矩阵链乘_贪心不保证最优():
+    """贪心每步选局部最便宜的合并，但总代价可能明显高于 DP 最优"""
+    from Code14_MatrixChain import (matrix_chain_order, matrix_chain_greedy,
+                                   matrix_chain_bruteforce, matrix_chain_worst)
+
+    p = [11, 27, 5, 6, 36, 8]
+    opt = matrix_chain_order(p)
+    greedy = matrix_chain_greedy(p)
+    assert opt == 3893
+    assert greedy == 6210
+    assert opt < greedy <= matrix_chain_worst(p)
+    assert matrix_chain_bruteforce(p) == opt
+
+
+def test_矩阵链乘_边界():
+    from Code14_MatrixChain import (matrix_chain_order, matrix_chain_recursive,
+                                   optimal_parenthesization, parenthesization_cost)
+
+    assert matrix_chain_order([3, 4]) == 0               # 一个矩阵，不用乘
+    assert matrix_chain_recursive([3, 4]) == 0
+    assert optimal_parenthesization([3, 4]) == 'A1'
+    assert parenthesization_cost([3, 4], 'A1') == 0
+
+
+def test_矩阵链乘_非法输入必须报错():
+    from Code14_MatrixChain import (matrix_chain_order, all_parenthesizations,
+                                   parenthesization_cost)
+
+    for bad in (None, [], [3]):
+        with pytest.raises(ValueError):
+            matrix_chain_order(bad)
+    for bad in ([3, 0, 5], [3, -1, 5], [3, 2.5, 5], [3, True, 5]):
+        with pytest.raises(ValueError):
+            matrix_chain_order(bad)
+
+    with pytest.raises(ValueError):
+        all_parenthesizations(0)
+    with pytest.raises(ValueError):
+        all_parenthesizations(13)          # 方案数爆炸，主动拒绝
+
+
+def test_矩阵链乘_栈式求值器拒绝错误表达式():
+    from Code14_MatrixChain import parenthesization_cost
+
+    p = [2, 3, 4]
+    # A2 是 3x4，A1 是 2x3：(A2A1) 内维度 4 != 2，不匹配
+    with pytest.raises(ValueError, match='维度不匹配'):
+        parenthesization_cost([2, 3, 4], '(A2A1)')
+    # 括号数不对：一个括号里塞三个操作数
+    with pytest.raises(ValueError, match='恰好两个'):
+        parenthesization_cost([2, 3, 4, 5], '(A1A2A3)')
+    # 括号未闭合
+    with pytest.raises(ValueError, match='括号未闭合'):
+        parenthesization_cost(p, '(A1A2')
+    # 矩阵编号越界
+    with pytest.raises(ValueError, match='超出'):
+        parenthesization_cost(p, '(A1A3)')
