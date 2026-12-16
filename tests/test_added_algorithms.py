@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（21 个）：
+新增内容清单（22 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -14,6 +14,7 @@
             Part6_Recursion_DP/Code9_StockTrade.py
             Part6_Recursion_DP/Code13_BitmaskDP.py
             Part6_Recursion_DP/Code14_MatrixChain.py
+            Part6_Recursion_DP/Code15_StoneMerge.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
@@ -1459,3 +1460,144 @@ def test_矩阵链乘_栈式求值器拒绝错误表达式():
     # 矩阵编号越界
     with pytest.raises(ValueError, match='超出'):
         parenthesization_cost(p, '(A1A3)')
+
+
+# ═══════════════════ 区间 DP（石子合并） ═══════════════════
+
+def test_石子合并_经典用例与暴力对拍():
+    from Code15_StoneMerge import (stone_merge_min, stone_merge_max,
+                                   stone_merge_bruteforce,
+                                   stone_merge_bruteforce_max)
+
+    s = [3, 4, 5, 6]
+    assert stone_merge_min(s) == 36
+    assert stone_merge_max(s) == 44
+    assert stone_merge_bruteforce(s) == stone_merge_min(s)
+    assert stone_merge_bruteforce_max(s) == stone_merge_max(s)
+
+
+def test_石子合并_三种算法随机对拍():
+    """DP / 记忆化 / 暴力枚举（模拟相邻合并）三者必须一致"""
+    from Code15_StoneMerge import (stone_merge_min, stone_merge_min_recursive,
+                                   stone_merge_bruteforce)
+
+    random.seed(1501)
+    for _ in range(25):
+        n = random.randint(1, 7)
+        s = [random.randint(0, 25) for _ in range(n)]
+        a = stone_merge_min(s)
+        b = stone_merge_min_recursive(s)
+        c = stone_merge_bruteforce(s)
+        assert a == b == c, (s, a, b, c)
+
+
+def test_石子合并_还原方案独立复核():
+    from Code15_StoneMerge import (stone_merge_min, optimal_merge_plan,
+                                   plan_cost)
+
+    random.seed(1502)
+    for _ in range(40):
+        n = random.randint(1, 12)
+        s = [random.randint(0, 30) for _ in range(n)]
+        plan = optimal_merge_plan(s)
+        assert plan_cost(s, plan) == stone_merge_min(s), (s, plan)
+
+
+def test_石子合并_合并次数恒为n减1():
+    """不管怎么合并，次数恒为 n-1；但代价依赖顺序 — 这是「代价」与「次数」的区别"""
+    from Code15_StoneMerge import all_merge_orders, min_merge_steps
+
+    s = [3, 4, 5]
+    orders = all_merge_orders(s)
+    assert len(orders) == 2                    # Catalan(2) = 2
+    assert all(len(o) == 2 for o in orders)    # 每种方案都合并 2 次
+    assert min_merge_steps(s) == len(s) - 1
+    costs = set(sum(o) for o in orders)
+    assert len(costs) == 2                     # 代价取决于顺序
+    assert sorted(costs) == [19, 21]
+
+
+def test_石子合并_执行顺序数是阶乘():
+    """all_merge_orders 枚举的是「每一步选哪对相邻堆合并」的执行顺序，
+    数量 = (n-1)!（不是 Catalan(n-1)）：
+    n=4 时两对互不相交的合并可以交换先后，同一棵树会记录两次。"""
+    from Code15_StoneMerge import all_merge_orders
+
+    import math
+    for n in range(1, 8):
+        assert len(all_merge_orders([1] * n)) == math.factorial(n - 1)
+
+
+def test_石子合并_贪心反例():
+    """贪心（每步合并相邻和最小的一对）不保证最优：最小反例 [2,2,1,2]"""
+    from Code15_StoneMerge import stone_merge_min
+
+    arr = [2, 2, 1, 2]
+    assert stone_merge_min(arr) == 14
+
+    cur = list(arr)
+    total = 0
+    while len(cur) > 1:
+        p = min(range(len(cur) - 1), key=lambda i: cur[i] + cur[i + 1])
+        m = cur[p] + cur[p + 1]
+        total += m
+        cur = cur[:p] + [m] + cur[p + 2:]
+    assert total == 15 > stone_merge_min(arr)
+
+
+def test_石子合并_Knuth优化与普通DP对拍():
+    from Code15_StoneMerge import stone_merge_min, stone_merge_min_knuth
+
+    random.seed(1503)
+    for _ in range(30):
+        n = random.randint(1, 30)
+        s = [random.randint(0, 100) for _ in range(n)]
+        a = stone_merge_min(s)
+        b, _ = stone_merge_min_knuth(s)
+        assert a == b, (s, a, b)
+
+
+def test_石子合并_环形与暴力对拍():
+    from Code15_StoneMerge import (stone_merge_circular_min,
+                                   stone_merge_circular_max,
+                                   stone_merge_circular_bruteforce)
+
+    random.seed(1504)
+    for _ in range(12):
+        n = random.randint(1, 6)
+        s = [random.randint(0, 10) for _ in range(n)]
+        a = stone_merge_circular_min(s)
+        c = stone_merge_circular_bruteforce(s)
+        assert a == c, (s, a, c)
+        assert stone_merge_circular_max(s) >= a
+
+
+def test_石子合并_边界():
+    from Code15_StoneMerge import (stone_merge_min, stone_merge_max,
+                                   stone_merge_min_knuth,
+                                   stone_merge_circular_min,
+                                   optimal_merge_plan, plan_cost)
+
+    assert stone_merge_min([5]) == 0
+    assert stone_merge_max([5]) == 0
+    assert stone_merge_min_knuth([5])[0] == 0
+    assert stone_merge_circular_min([5]) == 0
+    assert optimal_merge_plan([5]) == []
+    assert plan_cost([5], []) == 0
+
+
+def test_石子合并_非法输入必须报错():
+    from Code15_StoneMerge import (stone_merge_min, all_merge_orders,
+                                   stone_merge_circular_bruteforce)
+
+    for bad in (None, []):
+        with pytest.raises(ValueError):
+            stone_merge_min(bad)
+    for bad in ([-1, 2], [1.5, 2], [True, 2]):
+        with pytest.raises(ValueError):
+            stone_merge_min(bad)
+
+    with pytest.raises(ValueError):
+        all_merge_orders([1] * 11)          # 顺序数爆炸，主动拒绝
+    with pytest.raises(ValueError):
+        stone_merge_circular_bruteforce([1] * 8)
