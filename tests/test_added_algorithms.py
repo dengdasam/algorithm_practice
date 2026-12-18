@@ -3,11 +3,13 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（23 个）：
+新增内容清单（25 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
             Part5_Graph/Code5_AStar.py
+            Part5_Graph/Code5_Bipartite.py
+            Part5_Graph/Code6_UnionFind.py
   DP        Part6_Recursion_DP/Code9_LIS.py
             Part6_Recursion_DP/Code9_LCS.py
             Part6_Recursion_DP/Code9_EditDistance.py
@@ -1679,3 +1681,288 @@ def test_数位DP_非法输入必须报错():
         count_containing_digit(10, 10)
     with pytest.raises(ValueError):
         count_containing_digit(10, -1)
+
+
+# ═══════════════════ 二分图与匹配 ═══════════════════
+
+def test_二分图判定_染色与并查集与暴力三方一致():
+    from Code5_Bipartite import is_bipartite, is_bipartite_by_dsu, brute_force_bipartite
+
+    for _ in range(60):
+        n = random.randint(1, 9)
+        probs = random.choice([0.15, 0.3, 0.5])
+        edges = [(u, v) for u in range(n) for v in range(u + 1, n)
+                 if random.random() < probs]
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+            adj[v].append(u)
+
+        r1 = is_bipartite(n, adj) is not None
+        r2 = is_bipartite_by_dsu(n, edges)
+        r3 = brute_force_bipartite(n, adj)
+        assert r1 == r2 == r3, (n, edges, r1, r2, r3)
+
+
+def test_二分图判定_奇环判据():
+    """充要条件：二分图 <=> 无奇环"""
+    from Code5_Bipartite import is_bipartite
+
+    def build(n, edges):
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+            adj[v].append(u)
+        return adj
+
+    # 奇环 3/5/7 都是 False；偶环 4/6/8 都是 True
+    for k in range(3, 9):
+        cyc = [(i, (i + 1) % k) for i in range(k)]
+        assert (is_bipartite(k, build(k, cyc)) is not None) == (k % 2 == 0), k
+    # 偶环加一条弦变奇环
+    C5 = [(i, (i + 1) % 5) for i in range(5)] + [(0, 2)]
+    assert is_bipartite(5, build(5, C5)) is None
+    # 不连通的图：只要有一个分量有奇环就 False
+    comp = [(0, 1), (2, 3), (3, 4), (4, 2)]
+    assert is_bipartite(5, build(5, comp)) is None
+
+
+def test_二分图着色_着色合法并且返回1或2():
+    from Code5_Bipartite import two_color, is_bipartite
+
+    n = 8
+    # C8 是二分图
+    edges = [(i, (i + 1) % n) for i in range(n)]
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    color = two_color(n, adj)
+    assert color is not None
+    for c in color:
+        assert c in (1, 2)
+    for u, v in edges:
+        assert color[u] != color[v]
+    # 非二分返回 None
+    bad = [(0, 1), (1, 2), (2, 0)]
+    bad_adj = [[] for _ in range(3)]
+    for u, v in bad:
+        bad_adj[u].append(v)
+        bad_adj[v].append(u)
+    assert two_color(3, bad_adj) is None
+
+
+def test_二分图最大匹配_匈牙利与暴力对拍():
+    from Code5_Bipartite import max_matching, max_matching_bruteforce
+
+    random.seed(2026)
+    for _ in range(50):
+        nl = random.randint(1, 7)
+        nr = random.randint(1, 7)
+        adj = [[] for _ in range(nl)]
+        for u in range(nl):
+            for v in range(nr):
+                if random.random() < 0.35:
+                    adj[u].append(v)
+        count, ml, mr = max_matching(nl, adj)
+        brute = max_matching_bruteforce(nl, adj)
+        assert count == brute, (nl, nr, adj, count, brute)
+        # 匹配的双向表必须一致，且每条匹配边真实存在
+        assert len(ml) == count == len(mr)
+        for u, v in ml.items():
+            assert v in adj[u] and mr[v] == u
+        # 右点不重复（dict 天然保证），左点各匹配一次
+        assert len(set(ml.values())) == count
+
+
+def test_二分图_Konig最小顶点覆盖等于最大匹配():
+    from Code5_Bipartite import (max_matching, min_vertex_cover, cover_size)
+
+    random.seed(7)
+    for _ in range(50):
+        nl = random.randint(1, 6)
+        nr = random.randint(1, 6)
+        adj = [[] for _ in range(nl)]
+        for u in range(nl):
+            for v in range(nr):
+                if random.random() < 0.4:
+                    adj[u].append(v)
+        count, ml, _ = max_matching(nl, adj)
+        cover = min_vertex_cover(nl, adj, ml)
+        assert cover_size(nl, adj, cover), (adj, cover)
+        assert len(cover) == count, (nl, nr, adj, count, cover)
+
+
+def test_二分图_空图与孤立点():
+    from Code5_Bipartite import (max_matching, is_bipartite,
+                                 is_bipartite_by_dsu)
+
+    assert is_bipartite(4, [[] for _ in range(4)]) is not None
+    assert is_bipartite_by_dsu(4, []) is True
+    count, ml, _ = max_matching(3, [[] for _ in range(3)])
+    assert count == 0 and ml == {}
+
+
+# ═══════════════════ 并查集 ═══════════════════
+
+def test_并查集_数组版与递归版与暴力对拍():
+    from Code6_UnionFind import UnionFind, UnionFindRecursive, brute_connected
+
+    random.seed(2026)
+    for _ in range(40):
+        n = random.randint(2, 20)
+        edges = []
+        while len(edges) < random.randint(0, 40):
+            u, v = random.randrange(n), random.randrange(n)
+            if u != v:
+                edges.append((u, v))
+
+        uf = UnionFind(n)
+        uf2 = UnionFindRecursive(n)
+        for u, v in edges:
+            uf.union(u, v)
+            uf2.union(u, v)
+
+        check, cid = brute_connected(n, edges)
+        for _ in range(20):
+            a, b = random.randrange(n), random.randrange(n)
+            assert uf.connected(a, b) == check(a, b)
+            assert uf2.connected(a, b) == check(a, b)
+
+        assert uf.count == cid == uf2.count
+        # 连通块个数与成员列表的块数一致，且每块内 points 两两连通
+        comps = uf.components()
+        assert len(comps) == cid
+        assert sorted(x for c in comps for x in c) == list(range(n))
+        for c in comps:
+            assert all(uf.connected(c[0], x) for x in c)
+
+
+def test_并查集_重复union返回False且count不重复减少():
+    from Code6_UnionFind import UnionFind
+
+    uf = UnionFind(5)
+    assert uf.union(0, 1) is True
+    assert uf.union(0, 1) is False
+    assert uf.union(1, 0) is False
+    assert uf.count == 4
+    assert uf.connected(0, 1) and not uf.connected(0, 2)
+    # 转圈合并后所有点连通
+    assert uf.union(1, 2) and uf.union(2, 3) and uf.union(3, 4)
+    assert uf.count == 1
+    assert uf.union(4, 0) is False and uf.count == 1
+
+
+def test_带权并查集_差值关系与暴力一致():
+    from Code6_UnionFind import WeightedUnionFind
+
+    random.seed(11)
+    for trial in range(30):
+        n = 8
+        # 先随机生成真实 value 数组，再按这些关系去 union 验证一致性
+        values = [random.randint(-20, 20) for _ in range(n)]
+        wuf = WeightedUnionFind(n)
+        order = [(u, v) for u in range(n) for v in range(u + 1, n)]
+        random.shuffle(order)
+        for u, v in order:
+            # 声明 value(v) - value(u) = 真实差值，必然一致
+            assert wuf.union_diff(u, v, values[v] - values[u]) is True
+            # 同集合后，任何一对的 relation 必须等于真实差值
+            for a in range(n):
+                for b in range(n):
+                    if wuf.find(a)[0] == wuf.find(b)[0]:
+                        assert wuf.relation(a, b) == values[b] - values[a], (a, b)
+
+
+def test_带权并查集_矛盾的约束返回False():
+    from Code6_UnionFind import WeightedUnionFind
+
+    wuf = WeightedUnionFind(4)
+    assert wuf.union_diff(0, 1, 3)
+    assert wuf.union_diff(1, 2, 4)
+    assert wuf.union_diff(0, 2, 7)           # 0->1->2: 3+4=7 一致
+    assert wuf.union_diff(0, 2, 8) is False  # 与传递推出的 7 矛盾
+    assert wuf.relation(0, 2) == 7
+    # 不同集合的 relation 必须报错
+    with pytest.raises(ValueError):
+        wuf.relation(0, 3)
+
+
+def test_带权并查集_异色关系与独立染色对拍():
+    from Code6_UnionFind import WeightedUnionFind
+    from Code5_Bipartite import is_bipartite
+
+    random.seed(5)
+    for _ in range(40):
+        n = random.randint(2, 12)
+        edges = [(u, v) for u in range(n) for v in range(u + 1, n)
+                 if random.random() < 0.3]
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+            adj[v].append(u)
+
+        wuf = WeightedUnionFind(n)
+        ok = True
+        for u, v in edges:
+            if not wuf.union_opposite(u, v):
+                ok = False
+                break
+        assert ok == (is_bipartite(n, adj) is not None)
+        # 若不是二分图，继续跑完会卡在矛盾边：这里只验证能判出来
+
+
+def test_带权并查集_异色关系传递正确():
+    from Code6_UnionFind import WeightedUnionFind
+
+    wuf = WeightedUnionFind(4)
+    assert wuf.union_opposite(0, 1)
+    assert wuf.union_opposite(1, 2)
+    # 0 与 2 经过 0-1-2 两次异色 => 同色
+    assert wuf.union_opposite(0, 2) is False
+    # 0 与 3 异色，1 与 3 同色
+    assert wuf.union_opposite(0, 3)
+    assert wuf.color(0) != wuf.color(3)
+    assert wuf.color(1) == wuf.color(3)
+
+
+def test_离线删除_逆序加点与逐步重建暴力对拍():
+    from Code6_UnionFind import offline_delete_queries, brute_connected
+
+    random.seed(2026)
+    for _ in range(30):
+        n = random.randint(3, 9)
+        all_edges = [(u, v) for u in range(n) for v in range(u + 1, n)
+                     if random.random() < 0.4]
+        # 随机选一些点删（不能全删光，保证有查询对象）
+        k = random.randint(1, n - 1)
+        deletes = random.sample(range(n), k)
+        queries = [(random.randrange(n), random.randrange(n)) for _ in range(k)]
+
+        # 暴力：每删一个点，用剩余图重建，查一次
+        alive = [True] * n
+        expected = []
+        for x, (a, b) in zip(deletes, queries):
+            alive[x] = False
+            cur_edges = [(u, v) for u, v in all_edges if alive[u] and alive[v]]
+            check, _ = brute_connected(n, cur_edges)
+            expected.append(check(a, b))
+
+        got = offline_delete_queries(n, all_edges, deletes, queries)
+        assert got == expected, (n, all_edges, deletes, queries, got, expected)
+
+
+def test_并查集_大规模连通块计数自洽():
+    from Code6_UnionFind import UnionFind
+
+    n = 5000
+    uf = UnionFind(n)
+    # 链 0-1-2-...-n-1 连通后应只剩 1 块
+    for i in range(n - 1):
+        uf.union(i, i + 1)
+    assert uf.count == 1
+    assert uf.connected(0, n - 1)
+    # 全部重复合并不改变结构
+    for i in range(100):
+        assert uf.union(random.randrange(n), random.randrange(n)) is False
+    assert uf.count == 1
