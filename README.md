@@ -8,7 +8,7 @@
 |---|---|
 | [来源与所有权](#来源与所有权) | 来源仓库、作者、权利归属 |
 | [维护说明](#维护说明) | 本仓库做了哪些修复与补充、如何本地运行 |
-| [新增内容](#本仓库新增的内容) | 36 个新增文件逐一说明、测试策略 |
+| [新增内容](#本仓库新增的内容) | 37 个新增文件逐一说明、测试策略 |
 | [基础篇](#基础篇) | 排序、字符串、数据结构、算法基础 |
 
 ---
@@ -75,9 +75,9 @@ python -m pytest tests/ -v
 
 ## 本仓库新增的内容
 
-> **归属声明**：以下 36 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
+> **归属声明**：以下 37 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
 
-来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 36 个文件，每个都含可运行演示与对拍验证。
+来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 37 个文件，每个都含可运行演示与对拍验证。
 
 ### 一、图论补齐（7 个）
 
@@ -201,13 +201,14 @@ python -m pytest tests/ -v
 
 树形 DP 与「区间 DP / 状压 / 数位」并排，DP 的四个维度（序列区间、集合状态、数位、树上）就齐了。
 
-### 三、数据结构补齐（11 个）
+### 三、数据结构补齐（12 个）
 
 | 文件 | 说明 |
 |---|---|
 | [`Part3_Tree/Code10_FenwickTree.py`](Part3_Tree/Code10_FenwickTree.py) | 树状数组，单点修改 + 前缀和，均 O(log n) |
 | [`Part3_Tree/Code10_SegmentTree.py`](Part3_Tree/Code10_SegmentTree.py) | 线段树，带懒标记的区间加与区间查询 |
 | [`Part3_Tree/Code11_TreeDiameter.py`](Part3_Tree/Code11_TreeDiameter.py) | **树的直径与中心**：树形 DP / 两次 BFS / 暴力三方对拍，直径路径还原、中心与半径 |
+| [`Part3_Tree/Code12_LCA.py`](Part3_Tree/Code12_LCA.py) | **树上 LCA**：倍增法（up[k][u] 二分跳）、欧拉序 + 稀疏表 RMQ、暴力三方对拍；链树边界 |
 | [`Part1_Array/Code6_LRUCache.py`](Part1_Array/Code6_LRUCache.py) | LRU 缓存，手写双向链表 + 哈希表，另附 OrderedDict 版 |
 | [`Part1_Array/Code6_MonotonicStack.py`](Part1_Array/Code6_MonotonicStack.py) | 单调栈，下一个更大/更小、柱状图最大矩形、每日温度 |
 | [`Part1_Array/Code10_PrefixDiff.py`](Part1_Array/Code10_PrefixDiff.py) | **前缀和 & 差分**（互逆）：一维/二维区间求和、区间加、子矩阵加，含互逆验证 |
@@ -291,7 +292,7 @@ python -m pytest tests/ -v
 
 ### 新增内容的测试
 
-以上 36 个文件都有对应测试，集中在
+以上 37 个文件都有对应测试，集中在
 [`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
 与测试来源代码的用例分开，便于区分归属。
 
@@ -308,6 +309,7 @@ python -m pytest tests/ -v
 - 可撤销并查集 ↔ 朴素并查集（随机 union / 查询 / 快照回滚混合序列，逐个断言 `connected` 与 `count`）；离线动态连通性（时间线段树分治）↔ 每时刻重建图 BFS 暴力，另有用例专门防「叶子节点 union 泄漏到兄弟叶子」
 - LIS / LCS / 编辑距离 / 股票 ↔ 各自写成递归暴力版对拍
 - 树状数组、线段树 ↔ 朴素数组模拟（含随机区间加）
+- LCA：倍增法与欧拉序 RMQ 均 ↔ 暴力（两条根路径比对）；两者之间也互相对拍；链树 n=2000 验证根的父亲与表上限
 - LRU ↔ OrderedDict 实现，内部淘汰顺序也必须一致
 - 单调栈 ↔ 双重循环暴力
 - 前缀和 ↔ 暴力逐项求和（一维所有区间、二维所有子矩形）；差分 ↔ 逐次区间加暴力，且 diff ↔ prefix 互逆
@@ -437,6 +439,7 @@ python -m pytest tests/ -v
 - [如何使得项目获得收益最大化](Part4_HeapStructure/Code4_IPO.py) `涉及 Python 的类的继承`
 - [堆进阶](Part4_HeapStructure/Code5_HeapAdvanced.py) `【本仓库新增】` Top-K 固定堆 / 对顶堆中位数 / 可删除下标堆
 - [树的直径与中心](Part3_Tree/Code11_TreeDiameter.py) `【本仓库新增】` 树形 DP / 两次 BFS / 暴力对拍，直径路径、中心与半径
+- [树上 LCA](Part3_Tree/Code12_LCA.py) `【本仓库新增】` 倍增法 / 欧拉序 + 稀疏表 RMQ / 暴力对拍
 - [手写哈希表与 LRU](Part1_Array/Code12_HashTable.py) `【本仓库新增】` 链地址法 / 开放寻址（墓碑）/ 哈希表+双向链表 LRU
 
 #### 图结构

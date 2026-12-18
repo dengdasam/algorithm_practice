@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（36 个）：
+新增内容清单（37 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -24,6 +24,7 @@
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part3_Tree/Code11_TreeDiameter.py
+            Part3_Tree/Code12_LCA.py
             Part1_Array/Code6_LRUCache.py
             Part1_Array/Code6_MonotonicStack.py
             Part1_Array/Code10_PrefixDiff.py
@@ -3031,3 +3032,65 @@ def test_线性同余方程_与暴力枚举一致():
     assert solve_linear_congruence(4, 1, 6) is None
     assert solve_linear_congruence(4, 2, 6) == 2
     assert solve_linear_congruence(2, 2, 2) == 0
+
+
+# ═══════════════════ 树上 LCA（倍增 / 欧拉序 RMQ）═══════════════════
+
+def test_LCA_倍增与暴力一致():
+    import random
+    from Code12_LCA import LCA_BinaryLifting, lca_bruteforce, _bfs_depth, build_random_tree
+
+    rnd = random.Random(11)
+    for _ in range(20):
+        n = rnd.randint(2, 30)
+        parent = build_random_tree(n, seed=rnd.randint(0, 1000))
+        depth = _bfs_depth(parent, n)
+        bl = LCA_BinaryLifting(parent)
+        assert bl.depth == depth
+        for _ in range(50):
+            u, v = rnd.randrange(n), rnd.randrange(n)
+            assert bl.query(u, v) == lca_bruteforce(parent, depth, u, v)
+
+
+def test_LCA_欧拉序RMQ与暴力一致():
+    import random
+    from Code12_LCA import LCA_EulerRMQ, lca_bruteforce, _bfs_depth, build_random_tree
+
+    rnd = random.Random(13)
+    for _ in range(20):
+        n = rnd.randint(2, 30)
+        parent = build_random_tree(n, seed=rnd.randint(0, 1000))
+        depth = _bfs_depth(parent, n)
+        rmq = LCA_EulerRMQ(parent)
+        for _ in range(50):
+            u, v = rnd.randrange(n), rnd.randrange(n)
+            assert rmq.query(u, v) == lca_bruteforce(parent, depth, u, v)
+
+
+def test_LCA_两种实现互相对拍():
+    import random
+    from Code12_LCA import LCA_BinaryLifting, LCA_EulerRMQ, build_random_tree
+
+    rnd = random.Random(17)
+    for _ in range(10):
+        n = rnd.randint(2, 40)
+        parent = build_random_tree(n, seed=rnd.randint(0, 1000))
+        bl = LCA_BinaryLifting(parent)
+        rmq = LCA_EulerRMQ(parent)
+        for _ in range(80):
+            u, v = rnd.randrange(n), rnd.randrange(n)
+            assert bl.query(u, v) == rmq.query(u, v)
+
+
+def test_LCA_链树边界():
+    from Code12_LCA import LCA_BinaryLifting, LCA_EulerRMQ, lca_bruteforce, _bfs_depth, build_chain_tree
+
+    n = 2000
+    parent = build_chain_tree(n)
+    depth = _bfs_depth(parent, n)
+    bl = LCA_BinaryLifting(parent)
+    rmq = LCA_EulerRMQ(parent)
+    assert bl.query(n - 1, 0) == 0
+    assert rmq.query(n - 1, 0) == 0
+    for u, v in [(1999, 1998), (0, 1999), (1000, 1000), (1500, 1200)]:
+        assert bl.query(u, v) == rmq.query(u, v) == lca_bruteforce(parent, depth, u, v)
