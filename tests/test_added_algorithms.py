@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（28 个）：
+新增内容清单（29 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -25,6 +25,7 @@
             Part1_Array/Code6_MonotonicStack.py
             Part1_Array/Code10_PrefixDiff.py
             Part1_Array/Code11_TwoPointers.py
+            Part0_Sort/Code12_BinaryAnswer.py
   数论      Part8_Math/Code11_GCD.py
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
@@ -42,7 +43,8 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array", "Part8_Math"):
+for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array",
+            "Part8_Math", "Part0_Sort"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 
 
@@ -2267,3 +2269,87 @@ def test_差分_二维子矩阵加与暴力一致():
                 for j in range(c1, c2 + 1):
                     brute[i][j] += c
         assert restore_from_diff2d(d) == brute
+
+
+# ═══════════════════ 二分答案 / 快速选择 ═══════════════════
+
+def test_二分答案_分割数组最大和最小与枚举切点对拍():
+    from Code12_BinaryAnswer import (split_array_min_max,
+                                     split_array_min_max_bruteforce)
+
+    assert split_array_min_max([7, 2, 5, 10, 8], 2) == 18
+    random.seed(2026)
+    for _ in range(60):
+        n = random.randint(2, 10)
+        nums = [random.randint(1, 9) for _ in range(n)]
+        k = random.randint(1, n)
+        a = split_array_min_max(nums, k)
+        b = split_array_min_max_bruteforce(nums, k)
+        assert a == b, (nums, k, a, b)
+
+
+def test_二分答案_最大化最小距离与组合暴力对拍():
+    from Code12_BinaryAnswer import (max_min_distance,
+                                     max_min_distance_bruteforce)
+
+    assert max_min_distance([1, 2, 3, 4, 7], 3) == 3
+    random.seed(3)
+    for _ in range(60):
+        n = random.randint(2, 9)
+        pts = sorted(random.sample(range(0, 30), n))
+        m = random.randint(2, n)
+        a = max_min_distance(pts, m)
+        b = max_min_distance_bruteforce(pts, m)
+        assert a == b, (pts, m, a, b)
+
+
+def test_二分答案_单调可行性与边界():
+    from Code12_BinaryAnswer import split_array_min_max, max_min_distance
+
+    # k=1：整段和；k=n：最大单元素
+    nums = [3, 1, 4, 1, 5]
+    assert split_array_min_max(nums, 1) == sum(nums)
+    assert split_array_min_max(nums, len(nums)) == max(nums)
+    # 单点/单元素边界
+    assert split_array_min_max([5], 1) == 5
+    assert max_min_distance([0, 10], 2) == 10
+    # 非法输入必须报错
+    with pytest.raises(ValueError):
+        split_array_min_max([1, 2], 3)
+    with pytest.raises(ValueError):
+        max_min_distance([1, 2], 3)
+
+
+def test_快速选择_第k小与sorted一致():
+    from Code12_BinaryAnswer import quickselect, quickselect_bruteforce
+
+    random.seed(5)
+    for _ in range(100):
+        n = random.randint(1, 30)
+        arr = [random.randint(-20, 20) for _ in range(n)]
+        k = random.randint(1, n)
+        assert quickselect(arr, k) == quickselect_bruteforce(arr, k), (arr, k)
+    # 大量重复值（三路划分）
+    for _ in range(50):
+        n = random.randint(1, 20)
+        arr = [random.randint(0, 2) for _ in range(n)]
+        k = random.randint(1, n)
+        assert quickselect(arr, k) == quickselect_bruteforce(arr, k)
+
+
+def test_快速选择_前k小与前k排序一致():
+    from Code12_BinaryAnswer import kth_smallest_k_smallest
+
+    random.seed(7)
+    for _ in range(60):
+        n = random.randint(1, 20)
+        arr = [random.randint(-10, 10) for _ in range(n)]
+        k = random.randint(1, n)
+        assert kth_smallest_k_smallest(arr, k) == sorted(arr)[:k], (arr, k)
+    # 非法 k
+    with pytest.raises(ValueError):
+        kth_smallest_k_smallest([1, 2], 0)
+    with pytest.raises(ValueError):
+        kth_smallest_k_smallest([1, 2], 5)
+    with pytest.raises(ValueError):
+        kth_smallest_k_smallest([1, 2], 3) and None
