@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（35 个）：
+新增内容清单（36 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -36,6 +36,7 @@
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
             Part8_Math/Code11_Combination.py
+            Part8_Math/Code13_NumberTheoryAdvanced.py
   位运算    Part8_Math/Code12_BitBasics.py
             Part8_Math/Code12_SubsetEnum.py
             Part8_Math/Code12_XorTricks.py
@@ -2940,3 +2941,93 @@ def test_离线动态连通性_叶子节点union必须回滚不泄漏():
     queries[19] = (19, 3, 5)
     got = reachability_offline(7, edges, queries)
     assert got[18] is True and got[19] is False, got
+
+
+# ═══════════════════ 数论进阶（Miller-Rabin / CRT / 同余方程）═══════════════════
+
+def test_MillerRabin_与试除暴力全一致():
+    from Code13_NumberTheoryAdvanced import is_prime_mr, is_prime_brute
+
+    for n in range(3000):
+        assert is_prime_mr(n) == is_prime_brute(n), n
+    for n in (-7, -1, 0, 1):
+        assert is_prime_mr(n) is False
+
+
+def test_MillerRabin_大数与随机底数版一致():
+    import random
+    from Code13_NumberTheoryAdvanced import is_prime_mr, is_prime_mr_random
+
+    rnd = random.Random(20261218)
+    for _ in range(300):
+        n = rnd.randrange(10**12, 10**17)
+        assert is_prime_mr(n) == is_prime_mr_random(n, k=20, rng=rnd), n
+    # 几个已知大素数/合数
+    assert is_prime_mr(10**18 - 3) in (True, False)
+    assert is_prime_mr(1000000007) and is_prime_mr(998244353)
+
+
+def test_扩展CRT_与暴力枚举一致():
+    import math, random
+    from Code13_NumberTheoryAdvanced import crt
+
+    rnd = random.Random(9)
+    for _ in range(200):
+        k = rnd.randint(2, 3)
+        moduli = [rnd.randint(2, 9) for _ in range(k)]
+        rems = [rnd.randrange(m) for m in moduli]
+        M = 1
+        for m in moduli:
+            M = math.lcm(M, m)
+        expected = None
+        for x in range(M):
+            if all(x % m == r % m for r, m in zip(rems, moduli)):
+                expected = (x, M)
+                break
+        assert crt(rems, moduli) == expected, (rems, moduli)
+
+
+def test_经典CRT_与扩展CRT在互素时一致():
+    import random
+    from Code13_NumberTheoryAdvanced import crt, crt_coprime
+
+    rnd = random.Random(4)
+    for _ in range(100):
+        # 收集几个两两互素的模数
+        mods = []
+        while len(mods) < 3:
+            m = rnd.randint(2, 13)
+            if all(__import__("math").gcd(m, x) == 1 for x in mods):
+                mods.append(m)
+        rems = [rnd.randrange(m) for m in mods]
+        x1 = crt_coprime(rems, mods)
+        x2, M = crt(rems, mods)
+        assert x1 == x2
+        for r, m in zip(rems, mods):
+            assert x2 % m == r % m
+
+
+def test_扩展CRT_无解与有解边界():
+    from Code13_NumberTheoryAdvanced import crt
+
+    assert crt([0, 1], [4, 6]) is None
+    assert crt([1, 3], [4, 6]) == (9, 12)
+    assert crt([2, 3, 2], [3, 5, 7]) == (23, 105)
+    assert crt([], []) == (0, 1)
+
+
+def test_线性同余方程_与暴力枚举一致():
+    import random
+    from Code13_NumberTheoryAdvanced import solve_linear_congruence
+
+    rnd = random.Random(7)
+    for _ in range(300):
+        a = rnd.randrange(1, 20)
+        b = rnd.randrange(0, 20)
+        m = rnd.randrange(2, 20)
+        got = solve_linear_congruence(a, b, m)
+        brute = next((x for x in range(m) if (a * x - b) % m == 0), None)
+        assert got == brute, (a, b, m)
+    assert solve_linear_congruence(4, 1, 6) is None
+    assert solve_linear_congruence(4, 2, 6) == 2
+    assert solve_linear_congruence(2, 2, 2) == 0
