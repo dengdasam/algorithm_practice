@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（32 个）：
+新增内容清单（33 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -22,6 +22,7 @@
             Part6_Recursion_DP/Code18_GameDP.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
+            Part3_Tree/Code11_TreeDiameter.py
             Part1_Array/Code6_LRUCache.py
             Part1_Array/Code6_MonotonicStack.py
             Part1_Array/Code10_PrefixDiff.py
@@ -2614,3 +2615,94 @@ def test_堆进阶_下标堆重复id报错与删除后最小正确():
     h.delete('c')
     assert h.pop() == (10, 'a')
     assert h.pop() is None
+
+
+# ═══════════════════ 树的直径与中心 ═══════════════════
+
+def _tree_adj(n, edges, weight=None):
+    adj = [[] for _ in range(n)]
+    if weight is None:
+        weight = [1] * len(edges)
+    for (u, v), w in zip(edges, weight):
+        adj[u].append((v, w))
+        adj[v].append((u, w))
+    return adj
+
+
+def test_树的直径_三实现一致且端点路径长等于直径():
+    from Code11_TreeDiameter import (tree_diameter_dp, tree_diameter_bfs,
+                                     tree_diameter_bruteforce, path_between)
+
+    random.seed(2026)
+    for _ in range(60):
+        n = random.randint(2, 25)
+        edges = _rand_tree(n)
+        w = [random.randint(1, 10) for _ in edges]
+        adj = _tree_adj(n, edges, w)
+        d1, (a, b) = tree_diameter_dp(n, adj)
+        d2, _ = tree_diameter_bfs(n, adj)
+        d3 = tree_diameter_bruteforce(n, adj)
+        assert d1 == d2 == d3, (n, edges, w, d1, d2, d3)
+        path = path_between(n, adj, a, b)
+        length = sum(wt for u, v in zip(path, path[1:])
+                     for x, wt in adj[u] if x == v)
+        assert length == d1, (a, b, length, d1)
+
+
+def test_树的直径_中心与暴力偏心距一致():
+    from Code11_TreeDiameter import (tree_center, tree_center_bruteforce)
+
+    random.seed(3)
+    for _ in range(60):
+        n = random.randint(1, 20)
+        edges = _rand_tree(n)
+        adj = _tree_adj(n, edges)
+        c1 = tree_center(n, adj)
+        c2 = tree_center_bruteforce(n, adj)
+        assert sorted(c1) == sorted(c2), (n, edges, c1, c2)
+    # 路径 2..9：偶数边一个中心，奇数边两个中心
+    for path_n in range(2, 10):
+        edges = [(i, i + 1) for i in range(path_n - 1)]
+        adj = _tree_adj(path_n, edges)
+        cs = sorted(tree_center(path_n, adj))
+        assert cs == sorted(tree_center_bruteforce(path_n, adj))
+        assert len(cs) == (2 if (path_n - 1) % 2 else 1), (path_n, cs)
+
+
+def test_树的直径_半径等于ceil直径除以2():
+    from Code11_TreeDiameter import tree_diameter_dp, tree_center
+
+    random.seed(5)
+    for _ in range(40):
+        n = random.randint(2, 20)
+        edges = _rand_tree(n)
+        adj = _tree_adj(n, edges)
+        d, _ = tree_diameter_dp(n, adj)
+        radius = (d + 1) // 2
+        # 暴力半径：min_v max_u dist(v,u)
+        brute_radius = None
+        for s in range(n):
+            dist = [-1] * n
+            dist[s] = 0
+            st = [s]
+            while st:
+                u = st.pop()
+                for v, w in adj[u]:
+                    if dist[v] == -1:
+                        dist[v] = dist[u] + w
+                        st.append(v)
+            ecc = max(dist)
+            if brute_radius is None or ecc < brute_radius:
+                brute_radius = ecc
+        assert radius == brute_radius == (d + 1) // 2, (n, edges, d, radius, brute_radius)
+        for c in tree_center(n, adj):
+            dist = [-1] * n
+            dist[c] = 0
+            st = [c]
+            while st:
+                u = st.pop()
+                for v, w in adj[u]:
+                    if dist[v] == -1:
+                        dist[v] = dist[u] + w
+                        st.append(v)
+            assert max(dist) == radius, (c, max(dist), radius)
