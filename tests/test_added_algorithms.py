@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（30 个）：
+新增内容清单（31 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -19,6 +19,7 @@
             Part6_Recursion_DP/Code15_StoneMerge.py
             Part6_Recursion_DP/Code16_DigitDP.py
             Part6_Recursion_DP/Code17_TreeDP.py
+            Part6_Recursion_DP/Code18_GameDP.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
@@ -2427,3 +2428,108 @@ def test_回文_最少切刀数与回溯暴力一致():
         a = min_palindrome_cuts(s)
         b = min_palindrome_cuts_bruteforce(s)
         assert a == b, (s, a, b)
+
+
+# ═══════════════════ 博弈 DP / 括号匹配 ═══════════════════
+
+def test_博弈DP_取石子_DP与数学结论与记忆化一致():
+    from Code18_GameDP import (stone_game_win, stone_game_win_math,
+                               stone_game_win_memo)
+
+    for k in range(1, 6):
+        for n in range(0, 40):
+            a = stone_game_win(n, k)
+            b = stone_game_win_math(n, k)
+            c = stone_game_win_memo(n, k)
+            assert a == b == c, (n, k, a, b, c)
+
+
+def test_博弈DP_区间取数_三实现一致且得分守恒():
+    from Code18_GameDP import (take_ends_game, take_ends_game_memo,
+                               take_ends_game_bruteforce, take_ends_game_score)
+
+    random.seed(2026)
+    for _ in range(60):
+        n = random.randint(1, 12)
+        nums = [random.randint(1, 20) for _ in range(n)]
+        a = take_ends_game(nums)
+        b = take_ends_game_memo(nums)
+        c = take_ends_game_bruteforce(nums)
+        assert a == b == c, (nums, a, b, c)
+        p, q = take_ends_game_score(nums)
+        assert p + q == sum(nums) and p - q == a
+
+
+def test_博弈DP_区间取数_先手可能输_差值可为负():
+    from Code18_GameDP import take_ends_game
+
+    assert take_ends_game([13, 7, 4, 16, 1]) == -5
+    assert take_ends_game([1, 5, 233, 7]) == 222      # 经典例：先手最优差 222
+    assert take_ends_game([1]) == 1
+    assert take_ends_game([]) == 0
+
+
+def test_括号匹配_合法性三实现一致():
+    from Code18_GameDP import (is_valid_parentheses,
+                               is_valid_parentheses_counter,
+                               is_valid_parentheses_reduce)
+
+    random.seed(3)
+    for _ in range(60):
+        n = random.randint(0, 16)
+        s = ''.join(random.choice('()') for _ in range(n))
+        assert is_valid_parentheses(s) == is_valid_parentheses_counter(s) == \
+            is_valid_parentheses_reduce(s), s
+    for s in ['()[]{}', '([)]', '{[]}', ')(']:
+        assert is_valid_parentheses(s) == (s in ('()[]{}', '{[]}')), s
+    # 非法字符必须报错
+    with pytest.raises(ValueError):
+        is_valid_parentheses('(a)')
+
+
+def test_括号匹配_最长合法括号子串三实现一致():
+    from Code18_GameDP import (longest_valid_parentheses,
+                               longest_valid_parentheses_stack,
+                               longest_valid_parentheses_bruteforce)
+
+    assert longest_valid_parentheses(')()())') == 4
+    assert longest_valid_parentheses('(()())') == 6
+    assert longest_valid_parentheses('') == 0
+    random.seed(5)
+    for _ in range(60):
+        n = random.randint(0, 18)
+        s = ''.join(random.choice('()') for _ in range(n))
+        a = longest_valid_parentheses(s)
+        b = longest_valid_parentheses_stack(s)
+        c = longest_valid_parentheses_bruteforce(s)
+        assert a == b == c, (s, a, b, c)
+
+
+def test_括号匹配_生成数量等于Catalan且全部合法():
+    from Code18_GameDP import generate_parentheses, is_valid_parentheses_counter
+
+    cat = [1, 1]
+    for i in range(2, 9):
+        cat.append(sum(cat[j] * cat[i - 1 - j] for j in range(i)))
+    for n in range(1, 8):
+        allp = generate_parentheses(n)
+        assert len(allp) == cat[n], (n, len(allp), cat[n])
+        assert len(set(allp)) == len(allp)
+        for p in allp:
+            assert is_valid_parentheses_counter(p)
+
+
+def test_括号匹配_最少添加数_parity与可构造性():
+    from Code18_GameDP import min_add_to_valid, is_valid_parentheses_counter
+
+    assert min_add_to_valid('') == 0
+    assert min_add_to_valid('()') == 0
+    assert min_add_to_valid(')(') == 2
+    assert min_add_to_valid('((((') == 4
+    assert min_add_to_valid('()))') == 2              # 缺一个左括号 + 多一个右括号
+    random.seed(7)
+    for _ in range(60):
+        n = random.randint(0, 14)
+        s = ''.join(random.choice('()') for _ in range(n))
+        k = min_add_to_valid(s)
+        assert (n + k) % 2 == 0 and k >= 0
