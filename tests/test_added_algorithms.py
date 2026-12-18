@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（29 个）：
+新增内容清单（30 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -26,6 +26,7 @@
             Part1_Array/Code10_PrefixDiff.py
             Part1_Array/Code11_TwoPointers.py
             Part0_Sort/Code12_BinaryAnswer.py
+  字符串    Part7_StringQuestion/Code9_Palindrome.py
   数论      Part8_Math/Code11_GCD.py
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
@@ -44,7 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array",
-            "Part8_Math", "Part0_Sort"):
+            "Part8_Math", "Part0_Sort", "Part7_StringQuestion"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 
 
@@ -2353,3 +2354,76 @@ def test_快速选择_前k小与前k排序一致():
         kth_smallest_k_smallest([1, 2], 5)
     with pytest.raises(ValueError):
         kth_smallest_k_smallest([1, 2], 3) and None
+
+
+# ═══════════════════ 回文专题（Manacher / 回文 DP） ═══════════════════
+
+def test_回文_Manacher半径自洽且是最大回文():
+    from Code9_Palindrome import manacher
+
+    random.seed(2026)
+    for _ in range(40):
+        n = random.randint(1, 40)
+        s = ''.join(random.choice('ab') for _ in range(n))
+        d1, d2 = manacher(s)
+        for i, k in enumerate(d1):
+            assert s[i - k + 1:i + k] == s[i - k + 1:i + k][::-1]
+            if i - k >= 0 and i + k < n:
+                assert s[i - k] != s[i + k]
+        for i, k in enumerate(d2):
+            assert s[i - k:i + k] == s[i - k:i + k][::-1]
+            if i - k - 1 >= 0 and i + k < n:
+                assert s[i - k - 1] != s[i + k]
+
+
+def test_回文_最长回文子串三实现一致():
+    from Code9_Palindrome import (longest_palindrome_manacher,
+                                  longest_palindrome_expand,
+                                  longest_palindrome_bruteforce)
+
+    random.seed(3)
+    for _ in range(80):
+        n = random.randint(1, 16)
+        s = ''.join(random.choice('abc') for _ in range(n))
+        a = longest_palindrome_manacher(s)
+        b = longest_palindrome_expand(s)
+        c = longest_palindrome_bruteforce(s)
+        assert a == b == c, (s, a, b, c)
+    assert longest_palindrome_manacher('babad') in ('bab', 'aba')
+    assert longest_palindrome_manacher('cbbd') == 'bb'
+    assert longest_palindrome_manacher('') == ''
+
+
+def test_回文_最长回文子序列三实现一致():
+    from Code9_Palindrome import (longest_palindrome_subseq,
+                                  longest_palindrome_subseq_memo,
+                                  longest_palindrome_subseq_bruteforce)
+
+    random.seed(5)
+    for _ in range(60):
+        n = random.randint(1, 12)
+        s = ''.join(random.choice('ab') for _ in range(n))
+        a = longest_palindrome_subseq(s)
+        b = longest_palindrome_subseq_memo(s)
+        c = longest_palindrome_subseq_bruteforce(s)
+        assert a == b == c, (s, a, b, c)
+    assert longest_palindrome_subseq('bbbab') == 4
+    assert longest_palindrome_subseq('cbbd') == 2
+    assert longest_palindrome_subseq('') == 0
+
+
+def test_回文_最少切刀数与回溯暴力一致():
+    from Code9_Palindrome import (min_palindrome_cuts,
+                                  min_palindrome_cuts_bruteforce)
+
+    assert min_palindrome_cuts('a') == 0
+    assert min_palindrome_cuts('ab') == 1
+    assert min_palindrome_cuts('aab') == 1
+    assert min_palindrome_cuts('abacaba') == 0
+    random.seed(7)
+    for _ in range(80):
+        n = random.randint(1, 10)
+        s = ''.join(random.choice('ab') for _ in range(n))
+        a = min_palindrome_cuts(s)
+        b = min_palindrome_cuts_bruteforce(s)
+        assert a == b, (s, a, b)
