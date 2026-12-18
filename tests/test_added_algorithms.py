@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（37 个）：
+新增内容清单（38 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -33,6 +33,7 @@
             Part0_Sort/Code12_BinaryAnswer.py
   字符串    Part7_StringQuestion/Code9_Palindrome.py
   堆        Part4_HeapStructure/Code5_HeapAdvanced.py
+  链表      Part2_LinkedList/Code4_LinkedListAdvanced.py
   数论      Part8_Math/Code11_GCD.py
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
@@ -53,7 +54,7 @@ ROOT = os.path.dirname(HERE)
 
 for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array",
             "Part8_Math", "Part0_Sort", "Part7_StringQuestion",
-            "Part4_HeapStructure"):
+            "Part4_HeapStructure", "Part2_LinkedList"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 
 
@@ -3094,3 +3095,88 @@ def test_LCA_链树边界():
     assert rmq.query(n - 1, 0) == 0
     for u, v in [(1999, 1998), (0, 1999), (1000, 1000), (1500, 1200)]:
         assert bl.query(u, v) == rmq.query(u, v) == lca_bruteforce(parent, depth, u, v)
+
+
+# ═══════════════════ 链表进阶（K 组翻转 / 合并 K 条 / 快慢指针）═══════════════════
+
+def test_K个一组翻转_与数组版一致():
+    import random
+    from Code4_LinkedListAdvanced import build_list, to_list, reverse_k_group
+
+    rnd = random.Random(5)
+    for k in (1, 2, 3, 4, 5, 7):
+        for n in (0, 1, 2, 5, 10, 13):
+            vals = [rnd.randint(0, 100) for _ in range(n)]
+            got = to_list(reverse_k_group(build_list(vals), k))
+            exp = []
+            for i in range(0, n, k):
+                chunk = vals[i:i + k]
+                exp.extend(reversed(chunk) if len(chunk) == k else chunk)
+            assert got == exp, (vals, k)
+
+
+def test_K个一组翻转_经典用例():
+    from Code4_LinkedListAdvanced import build_list, to_list, reverse_k_group
+
+    head = build_list([1, 2, 3, 4, 5])
+    assert to_list(reverse_k_group(head, 2)) == [2, 1, 4, 3, 5]
+    head = build_list([1, 2, 3, 4, 5])
+    assert to_list(reverse_k_group(head, 3)) == [3, 2, 1, 4, 5]
+    assert to_list(reverse_k_group(None, 3)) == []
+
+
+def test_合并K条有序链表_堆与分治都与全排序一致():
+    import random
+    from Code4_LinkedListAdvanced import (
+        build_list, to_list, merge_k_lists, merge_k_lists_divide)
+
+    rnd = random.Random(6)
+    for _ in range(60):
+        k = rnd.randint(1, 6)
+        lists_vals = [sorted(rnd.randint(0, 50) for _ in range(rnd.randint(0, 10)))
+                      for _ in range(k)]
+        exp = sorted(v for L in lists_vals for v in L)
+        a = to_list(merge_k_lists([build_list(L) for L in lists_vals]))
+        b = to_list(merge_k_lists_divide([build_list(L) for L in lists_vals]))
+        assert a == exp and b == exp
+
+
+def test_合并K条_空列表与单链表():
+    from Code4_LinkedListAdvanced import build_list, to_list, merge_k_lists, merge_k_lists_divide
+
+    assert merge_k_lists([]) is None
+    assert merge_k_lists_divide([]) is None
+    assert to_list(merge_k_lists([build_list([1, 2]), None, build_list([0])])) == [0, 1, 2]
+
+
+def test_快慢指针_中点():
+    from Code4_LinkedListAdvanced import build_list, find_middle
+
+    for n in (0, 1, 2, 3, 4, 9, 10, 11):
+        node = find_middle(build_list(list(range(n))))
+        assert (node.val if node else None) == (n // 2 if n else None), n
+
+
+def test_快慢指针_判环入口与环长():
+    from Code4_LinkedListAdvanced import (
+        ListNode, has_cycle, cycle_entry, cycle_length, build_list)
+
+    # 无环
+    h = build_list([1, 2, 3])
+    assert not has_cycle(h) and cycle_entry(h) is None and cycle_length(h) == 0
+    # 环：9 -> 4，环长 6，入口 4
+    nodes = [ListNode(i) for i in range(10)]
+    for i in range(9):
+        nodes[i].next = nodes[i + 1]
+    nodes[9].next = nodes[4]
+    head = nodes[0]
+    assert has_cycle(head)
+    assert cycle_entry(head) is nodes[4]
+    assert cycle_length(head) == 6
+    # 整条链表一个大环：入口是 head，环长 == n
+    nodes2 = [ListNode(i) for i in range(5)]
+    for i in range(4):
+        nodes2[i].next = nodes2[i + 1]
+    nodes2[4].next = nodes2[0]
+    assert cycle_entry(nodes2[0]) is nodes2[0]
+    assert cycle_length(nodes2[0]) == 5
