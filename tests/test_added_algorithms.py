@@ -3,13 +3,14 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（34 个）：
+新增内容清单（35 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
             Part5_Graph/Code5_AStar.py
             Part5_Graph/Code5_Bipartite.py
             Part5_Graph/Code6_UnionFind.py
+            Part5_Graph/Code7_RollbackDSU.py
   DP        Part6_Recursion_DP/Code9_LIS.py
             Part6_Recursion_DP/Code9_LCS.py
             Part6_Recursion_DP/Code9_EditDistance.py
@@ -2832,3 +2833,110 @@ def test_手写LRU_经典用例():
     assert c.get(1) == -1
     assert c.get(4) == 4
     assert c.keys_in_order() == [4, 3]
+
+
+# ═══════════════════ 并查集进阶（带撤销 / 离线动态连通性）═══════════════════
+
+def test_带撤销并查集_随机操作回滚与朴素一致():
+    import random
+    from Code7_RollbackDSU import RollbackDSU, NaiveDSU
+
+    rnd = random.Random(7)
+    for _ in range(30):
+        n = rnd.randint(2, 12)
+        rd, nd = RollbackDSU(n), NaiveDSU(n)
+        snaps = []
+        for _ in range(200):
+            op = rnd.random()
+            if op < 0.5:
+                a, b = rnd.randrange(n), rnd.randrange(n)
+                assert rd.union(a, b) == nd.union(a, b)
+            elif op < 0.65:
+                snaps.append((rd.snapshot(), nd.parent[:], nd.count))
+            elif op < 0.8 and snaps:
+                snap, p, c = snaps.pop()
+                rd.rollback(snap)
+                nd.parent, nd.count = p, c
+            else:
+                a, b = rnd.randrange(n), rnd.randrange(n)
+                assert rd.connected(a, b) == nd.connected(a, b)
+        assert rd.state()[2] == nd.count
+
+
+def test_带撤销并查集_回滚后结构与快照时刻完全一致():
+    from Code7_RollbackDSU import RollbackDSU
+
+    d = RollbackDSU(10)
+    before = d.state()
+    snap = d.snapshot()
+    for i in range(0, 8, 2):
+        d.union(i, i + 1)
+    d.union(0, 2)
+    d.union(4, 6)
+    assert d.state() != before
+    d.rollback(snap)
+    assert d.state() == before
+
+
+def test_联合集_失败union不产生历史():
+    from Code7_RollbackDSU import RollbackDSU
+
+    d = RollbackDSU(5)
+    assert d.union(0, 1) is True
+    h = len(d.history)
+    assert d.union(0, 1) is False        # 已连通，不 push
+    assert len(d.history) == h
+    s = d.snapshot()
+    assert d.union(1, 0) is False        # 反向也不 push
+    assert len(d.history) == s
+
+
+def test_离线动态连通性_线段树分治与暴力一致():
+    import random
+    from Code7_RollbackDSU import reachability_offline, reachability_offline_bruteforce
+
+    rnd = random.Random(20261218)
+    for _ in range(20):
+        V = rnd.randint(2, 8)
+        T = rnd.randint(1, 25)
+        edges = []
+        for _ in range(rnd.randint(1, 15)):
+            l = rnd.randrange(T)
+            r = rnd.randrange(l, T)
+            u, v = rnd.sample(range(V), 2)
+            edges.append((l, r, u, v))
+        queries = []
+        for t in range(T):
+            u, v = rnd.sample(range(V), 2)
+            queries.append((t, u, v))
+        got = reachability_offline(V, edges, queries)
+        exp = reachability_offline_bruteforce(V, edges, queries)
+        assert got == exp, (V, T, edges, queries)
+
+
+def test_离线动态连通性_单边区间覆盖():
+    from Code7_RollbackDSU import reachability_offline, reachability_offline_bruteforce
+
+    # 边 (1,4) 只在 t ∈ [8, 19] 存在；查询 (t, 3, 5) 全程不连通
+    edges = [(8, 19, 1, 4)]
+    queries = [(t, 3, 5) for t in range(20)]
+    assert reachability_offline(7, edges, queries) == [False] * 20
+    assert reachability_offline_bruteforce(7, edges, queries) == [False] * 20
+
+
+def test_离线动态连通性_叶子节点union必须回滚不泄漏():
+    from Code7_RollbackDSU import reachability_offline
+
+    # 边 (5,6) 只落在叶子节点（区间 [18,18]），(3,6),(4,6) 在 t=18 有效；
+    # t=19 只应有 (1,4)。若叶子节点不压 exit，t=18 的边会泄漏到 t=19。
+    edges = [
+        (18, 18, 5, 6), (18, 18, 3, 6), (18, 18, 4, 6),
+        (8, 19, 1, 4),
+    ]
+    # 约定 queries 里 t 必须覆盖 0..Q-1 每个时刻；与 t=18/19 无关的条目
+    # 都问 (0, 1) 保证不连通即可。
+    queries = [(t, 0, 1) for t in range(20)]
+    queries[18] = (18, 4, 6)
+    queries[19] = (19, 3, 5)
+    got = reachability_offline(7, edges, queries)
+    assert got[18] is True and got[19] is False, got
