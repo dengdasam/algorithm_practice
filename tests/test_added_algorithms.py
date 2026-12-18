@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（22 个）：
+新增内容清单（23 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -15,6 +15,7 @@
             Part6_Recursion_DP/Code13_BitmaskDP.py
             Part6_Recursion_DP/Code14_MatrixChain.py
             Part6_Recursion_DP/Code15_StoneMerge.py
+            Part6_Recursion_DP/Code16_DigitDP.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
@@ -1601,3 +1602,80 @@ def test_石子合并_非法输入必须报错():
         all_merge_orders([1] * 11)          # 顺序数爆炸，主动拒绝
     with pytest.raises(ValueError):
         stone_merge_circular_bruteforce([1] * 8)
+
+
+# ═══════════════════ 数位 DP（Code16） ═══════════════════
+
+def test_数位DP_相邻两位不同_三算法对拍():
+    from Code16_DigitDP import (count_without_duplicate_adjacent,
+                                count_without_duplicate_adjacent_memo,
+                                brute_force_without_duplicate_adjacent)
+
+    for n in [0, 5, 9, 10, 11, 20, 99, 100, 1234]:
+        a = count_without_duplicate_adjacent(n)
+        b = count_without_duplicate_adjacent_memo(n)
+        c = brute_force_without_duplicate_adjacent(n)
+        assert a == b == c, (n, a, b, c)
+
+
+def test_数位DP_相邻两位不同_前导零陷阱():
+    """n=10 曾因把前导零当作数字 0 的 prev 而误判：10 应合法"""
+    from Code16_DigitDP import count_without_duplicate_adjacent
+
+    assert count_without_duplicate_adjacent(10) == 10   # 1..9 + 10
+    assert count_without_duplicate_adjacent(11) == 10   # 11 被排除
+    assert count_without_duplicate_adjacent(100) == 90
+
+
+def test_数位DP_相邻两位不同_大规模自洽():
+    """10^18 级输入：DP 与记忆化必须一致（且都远快于枚举）"""
+    from Code16_DigitDP import (count_without_duplicate_adjacent,
+                                count_without_duplicate_adjacent_memo)
+
+    big = 10 ** 18 - 1
+    a = count_without_duplicate_adjacent(big)
+    b = count_without_duplicate_adjacent_memo(big)
+    assert a == b
+    assert a > 0 and len(str(a)) == 18
+
+
+def test_数位DP_各位数字和():
+    from Code16_DigitDP import (count_with_digit_sum,
+                                count_with_digit_sum_memo,
+                                brute_force_digit_sum)
+
+    for n in [0, 1, 9, 10, 99, 100, 1000]:
+        for t in [0, 1, 9, 18]:
+            a = count_with_digit_sum(n, t)
+            b = count_with_digit_sum_memo(n, t)
+            c = brute_force_digit_sum(n, t)
+            assert a == b == c, (n, t, a, b, c)
+
+
+def test_数位DP_含数字_直接版与容斥版一致():
+    from Code16_DigitDP import (count_containing_digit,
+                                count_containing_digit_by_complement,
+                                brute_force_containing_digit)
+
+    for d in (0, 1, 7, 9):
+        for n in [0, 9, 10, 100, 500, 2000]:
+            a = count_containing_digit(n, d)
+            b = count_containing_digit_by_complement(n, d)
+            c = brute_force_containing_digit(n, d)
+            assert a == b == c, (d, n, a, b, c)
+
+
+def test_数位DP_非法输入必须报错():
+    from Code16_DigitDP import (count_without_duplicate_adjacent,
+                                count_with_digit_sum, count_containing_digit)
+
+    for bad in (-1, 1.5, True):
+        with pytest.raises(ValueError):
+            count_without_duplicate_adjacent(bad)
+
+    with pytest.raises(ValueError):
+        count_with_digit_sum(10, -1)
+    with pytest.raises(ValueError):
+        count_containing_digit(10, 10)
+    with pytest.raises(ValueError):
+        count_containing_digit(10, -1)
