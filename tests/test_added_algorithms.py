@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（31 个）：
+新增内容清单（32 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -28,6 +28,7 @@
             Part1_Array/Code11_TwoPointers.py
             Part0_Sort/Code12_BinaryAnswer.py
   字符串    Part7_StringQuestion/Code9_Palindrome.py
+  堆        Part4_HeapStructure/Code5_HeapAdvanced.py
   数论      Part8_Math/Code11_GCD.py
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
@@ -46,7 +47,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 for sub in ("Part5_Graph", "Part6_Recursion_DP", "Part3_Tree", "Part1_Array",
-            "Part8_Math", "Part0_Sort", "Part7_StringQuestion"):
+            "Part8_Math", "Part0_Sort", "Part7_StringQuestion",
+            "Part4_HeapStructure"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 
 
@@ -2533,3 +2535,82 @@ def test_括号匹配_最少添加数_parity与可构造性():
         s = ''.join(random.choice('()') for _ in range(n))
         k = min_add_to_valid(s)
         assert (n + k) % 2 == 0 and k >= 0
+
+
+# ═══════════════════ 堆进阶 ═══════════════════
+
+def test_堆进阶_TopK与全排序一致():
+    from Code5_HeapAdvanced import (top_k_largest, top_k_smallest,
+                                    top_k_sorted)
+
+    random.seed(2026)
+    for _ in range(80):
+        n = random.randint(1, 30)
+        nums = [random.randint(-20, 20) for _ in range(n)]
+        k = random.randint(1, n)
+        assert top_k_largest(nums, k) == sorted(nums)[-k:]
+        assert top_k_smallest(nums, k) == sorted(nums)[:k]
+    assert top_k_largest([], 3) == []
+    assert top_k_largest([1, 2], 0) == []
+    assert top_k_largest([3, 1, 2], 5) == [1, 2, 3]
+
+
+def test_堆进阶_对顶堆中位数与逐次排序一致():
+    from Code5_HeapAdvanced import TwoHeapMedian, median_stream_bruteforce
+
+    random.seed(3)
+    for _ in range(40):
+        st = [random.randint(-50, 50) for _ in range(random.randint(1, 30))]
+        mh = TwoHeapMedian()
+        got = []
+        for x in st:
+            mh.add(x)
+            got.append(mh.median())
+        assert got == median_stream_bruteforce(st), st
+    # 空堆 / 单元素
+    mh = TwoHeapMedian()
+    assert mh.median() is None
+    mh.add(5)
+    assert mh.median() == 5.0
+
+
+def test_堆进阶_下标堆随机删除与排序一致():
+    from Code5_HeapAdvanced import IndexedMinHeap
+
+    random.seed(5)
+    for _ in range(40):
+        n = random.randint(5, 30)
+        vals = [random.randint(0, 50) for _ in range(n)]
+        heap = IndexedMinHeap()
+        alive = {}
+        for i, v in enumerate(vals):
+            heap.insert(v, i)
+            alive[i] = v
+        ids = list(alive)
+        random.shuffle(ids)
+        for i in ids[:n // 2]:
+            heap.delete(i)
+            del alive[i]
+            assert not heap.contains(i)
+        expect = sorted(((v, i) for i, v in alive.items()))
+        popped = []
+        while len(heap):
+            popped.append(heap.pop())
+        assert popped == expect, (vals, popped, expect)
+        assert len(heap) == 0
+
+
+def test_堆进阶_下标堆重复id报错与删除后最小正确():
+    from Code5_HeapAdvanced import IndexedMinHeap
+
+    h = IndexedMinHeap()
+    h.insert(10, 'a')
+    h.insert(5, 'b')
+    h.insert(20, 'c')
+    assert h.minimum() == (5, 'b')
+    assert h.pop() == (5, 'b')
+    with pytest.raises(ValueError):
+        h.insert(1, 'a')            # 重复 id
+    h.delete('c')
+    assert h.pop() == (10, 'a')
+    assert h.pop() is None
