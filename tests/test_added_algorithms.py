@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（25 个）：
+新增内容清单（26 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -18,6 +18,7 @@
             Part6_Recursion_DP/Code14_MatrixChain.py
             Part6_Recursion_DP/Code15_StoneMerge.py
             Part6_Recursion_DP/Code16_DigitDP.py
+            Part6_Recursion_DP/Code17_TreeDP.py
   数据结构  Part3_Tree/Code10_FenwickTree.py
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
@@ -1966,3 +1967,134 @@ def test_并查集_大规模连通块计数自洽():
     for i in range(100):
         assert uf.union(random.randrange(n), random.randrange(n)) is False
     assert uf.count == 1
+
+
+# ═══════════════════ 树形 DP ═══════════════════
+
+def _rand_tree(n):
+    return [(random.randrange(i), i) for i in range(1, n)]
+
+
+def test_树形DP_最大权独立集_DP与暴力对拍():
+    from Code17_TreeDP import tree_independent_set, brute_independent_set
+
+    random.seed(2026)
+    for _ in range(50):
+        n = random.randint(1, 14)
+        edges = _rand_tree(n)
+        w = [random.randint(-20, 20) for _ in range(n)]
+        a = tree_independent_set(n, edges, w)[0]
+        b = brute_independent_set(n, edges, w)
+        assert a == b, (n, edges, w, a, b)
+
+
+def test_树形DP_最大权独立集_还原方案必须合法():
+    from Code17_TreeDP import tree_independent_set_reconstruct
+
+    random.seed(11)
+    for _ in range(40):
+        n = random.randint(1, 14)
+        edges = _rand_tree(n)
+        w = [random.randint(-20, 20) for _ in range(n)]
+        ans, chosen = tree_independent_set_reconstruct(n, edges, w)
+        assert len(chosen) == n
+        # 选点方案不能有相邻两点同时选
+        for u, v in edges:
+            assert not (chosen[u] and chosen[v])
+        # 权值和必须等于 DP 答案
+        assert sum(w[i] for i in range(n) if chosen[i]) == ans
+
+
+def test_树形DP_最小点覆盖_DP与暴力对拍():
+    from Code17_TreeDP import tree_vertex_cover, brute_vertex_cover
+
+    # 经典：路径 5 点最小点覆盖 = 2
+    assert tree_vertex_cover(5, [(0, 1), (1, 2), (2, 3), (3, 4)]) == 2
+    # 星形：中心选一个就覆盖所有边
+    star = [(0, i) for i in range(1, 6)]
+    assert tree_vertex_cover(6, star) == 1
+    random.seed(3)
+    for _ in range(40):
+        n = random.randint(1, 12)
+        edges = _rand_tree(n)
+        assert tree_vertex_cover(n, edges) == brute_vertex_cover(n, edges), (n, edges)
+
+
+def test_树形DP_树形背包_与枚举所有子集对拍():
+    from Code17_TreeDP import tree_knapsack, brute_connected_subtree
+
+    random.seed(5)
+    for _ in range(25):
+        n = random.randint(1, 10)
+        edges = _rand_tree(n)
+        val = [random.randint(-20, 20) for _ in range(n)]
+        for k in range(1, n + 1):
+            a = tree_knapsack(n, edges, val, k)
+            b = brute_connected_subtree(n, edges, val, k)
+            assert a == b, (n, edges, val, k, a, b)
+
+
+def test_树形DP_树形背包_边界():
+    from Code17_TreeDP import tree_knapsack
+
+    # 单点：k=1 只能选中自己
+    assert tree_knapsack(1, [], [7], 1) == 7
+    # k 超过 n 没有合法方案（None）
+    assert tree_knapsack(3, [(0, 1), (1, 2)], [1, 2, 3], 4) is None
+    # 全选所有点：就是权值和
+    assert tree_knapsack(4, [(0, 1), (1, 2), (1, 3)], [1, 2, 3, 4], 4) == 10
+
+
+def test_树形DP_树的直径_三实现一致():
+    from Code17_TreeDP import (tree_diameter, tree_diameter_by_bfs,
+                               brute_diameter)
+
+    assert tree_diameter(5, [(0, 1), (1, 2), (2, 3), (3, 4)])[0] == 4
+    random.seed(2026)
+    for _ in range(40):
+        n = random.randint(2, 30)
+        edges = _rand_tree(n)
+        w = [random.randint(1, 10) for _ in edges]
+        d1, (a, b) = tree_diameter(n, edges, w)
+        d2, _ = tree_diameter_by_bfs(n, edges, w)
+        d3 = brute_diameter(n, edges, w)
+        assert d1 == d2 == d3, (n, edges, w, d1, d2, d3)
+        # 直径端点 a、b 必须在树上
+        assert 0 <= a < n and 0 <= b < n
+
+
+def test_树形DP_树的直径_两端点路径长度等于直径():
+    from Code17_TreeDP import tree_diameter
+
+    random.seed(9)
+    for _ in range(20):
+        n = random.randint(2, 25)
+        edges = _rand_tree(n)
+        w = [random.randint(1, 10) for _ in edges]
+        d, (a, b) = tree_diameter(n, edges, w)
+        # 单独验证 a→b 的路径长度 == 直径
+        adj = [[] for _ in range(n)]
+        for (u, v), wt in zip(edges, w):
+            adj[u].append((v, wt))
+            adj[v].append((u, wt))
+        dist = [-1] * n
+        dist[a] = 0
+        st = [a]
+        while st:
+            u = st.pop()
+            for v, wt in adj[u]:
+                if dist[v] == -1:
+                    dist[v] = dist[u] + wt
+                    st.append(v)
+        assert dist[b] == d, (n, edges, w, d, (a, b), dist[b])
+
+
+def test_树形DP_大规模链不爆栈():
+    from Code17_TreeDP import tree_diameter, tree_independent_set
+
+    n = 20000
+    edges = [(i - 1, i) for i in range(1, n)]
+    d, _ = tree_diameter(n, edges)
+    assert d == n - 1
+    ans = tree_independent_set(n, edges, [1] * n)[0]
+    assert ans == (n + 1) // 2      # 链的最大独立集大小
