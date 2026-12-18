@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（26 个）：
+新增内容清单（28 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -23,6 +23,8 @@
             Part3_Tree/Code10_SegmentTree.py
             Part1_Array/Code6_LRUCache.py
             Part1_Array/Code6_MonotonicStack.py
+            Part1_Array/Code10_PrefixDiff.py
+            Part1_Array/Code11_TwoPointers.py
   数论      Part8_Math/Code11_GCD.py
             Part8_Math/Code11_PrimeSieve.py
             Part8_Math/Code11_ModPow.py
@@ -2098,3 +2100,170 @@ def test_树形DP_大规模链不爆栈():
     assert d == n - 1
     ans = tree_independent_set(n, edges, [1] * n)[0]
     assert ans == (n + 1) // 2      # 链的最大独立集大小
+
+
+# ═══════════════════ 双指针 / 前缀和 / 差分 ═══════════════════
+
+def test_双指针_两数之和返回所有对与暴力一致():
+    from Code11_TwoPointers import two_sum_pairs, two_sum_bruteforce
+
+    random.seed(2026)
+    for _ in range(100):
+        n = random.randint(1, 14)
+        nums = [random.randint(-10, 10) for _ in range(n)]
+        target = random.randint(-10, 10)
+        assert two_sum_pairs(nums, target) == two_sum_bruteforce(nums, target), (nums, target)
+
+
+def test_双指针_两数之和重复值不遗漏():
+    from Code11_TwoPointers import two_sum_pairs
+
+    # [1,2,2] 找 3：应为 (0,1) 与 (0,2) 两对
+    assert two_sum_pairs([1, 2, 2], 3) == [(0, 1), (0, 2)]
+    # [1,1,1,1] 找 2：6 对
+    assert len(two_sum_pairs([1, 1, 1, 1], 2)) == 6
+    # [0,0,0] 找 0：3 对
+    assert len(two_sum_pairs([0, 0, 0], 0)) == 3
+    # 无解
+    assert two_sum_pairs([1, 2, 3], 100) == []
+
+
+def test_双指针_有序数组平方排序():
+    from Code11_TwoPointers import sorted_squares
+
+    for nums in [[-4, -1, 0, 3, 10], [-3, -3, -3], [1, 2, 3], [-1], []]:
+        assert sorted_squares(nums) == sorted(x * x for x in nums), nums
+
+
+def test_双指针_三数之和与暴力一致且去重():
+    from Code11_TwoPointers import three_sum, three_sum_bruteforce
+
+    assert three_sum([-1, 0, 1, 2, -1, -4]) == [(-1, -1, 2), (-1, 0, 1)]
+    random.seed(3)
+    for _ in range(80):
+        n = random.randint(1, 10)
+        nums = [random.randint(-8, 8) for _ in range(n)]
+        target = random.randint(-6, 6)
+        a = three_sum(nums, target)
+        b = three_sum_bruteforce(nums, target)
+        assert a == b, (nums, target, a, b)
+        # 必须无重复三元组
+        assert len(a) == len(set(a))
+
+
+def test_双指针_移除元素原地快慢指针():
+    from Code11_TwoPointers import remove_element
+
+    random.seed(5)
+    for _ in range(60):
+        n = random.randint(0, 12)
+        raw = [random.randint(0, 4) for _ in range(n)]
+        val = random.randint(0, 4)
+        work = raw[:]
+        k = remove_element(work, val)
+        assert work[:k] == [x for x in raw if x != val]
+
+
+def test_双指针_回文判定忽略非字母数字():
+    from Code11_TwoPointers import is_palindrome, is_palindrome_bruteforce
+
+    for s in ['A man, a plan, a canal: Panama', 'race a car', '', 'ab',
+              'No lemon, no melon', '0P']:
+        assert is_palindrome(s) == is_palindrome_bruteforce(s), s
+
+
+def test_双指针_原地合并两个有序数组():
+    from Code11_TwoPointers import merge_sorted
+
+    random.seed(7)
+    for _ in range(60):
+        m, n = random.randint(0, 6), random.randint(0, 6)
+        a0 = sorted(random.randint(0, 20) for _ in range(m))
+        b = sorted(random.randint(0, 20) for _ in range(n))
+        a = a0 + [0] * n
+        merge_sorted(a, m, b, n)
+        assert a == sorted(a0 + b)
+
+
+def test_前缀和_一维区间求和与暴力一致():
+    from Code10_PrefixDiff import build_prefix, range_sum, prefix_bruteforce
+
+    random.seed(2026)
+    for _ in range(60):
+        n = random.randint(1, 12)
+        a = [random.randint(-20, 20) for _ in range(n)]
+        p = build_prefix(a)
+        for l in range(n):
+            for r in range(l, n):
+                assert range_sum(p, l, r) == prefix_bruteforce(a, l, r)
+
+
+def test_前缀和_差分互逆():
+    from Code10_PrefixDiff import (build_diff, restore_from_diff)
+
+    random.seed(1)
+    for _ in range(60):
+        n = random.randint(1, 10)
+        a = [random.randint(-20, 20) for _ in range(n)]
+        assert restore_from_diff(build_diff(a)) == a
+
+
+def test_差分_多次区间加与逐次暴力一致():
+    from Code10_PrefixDiff import (build_diff, diff_range_add,
+                                   restore_from_diff, range_add_apply)
+
+    random.seed(2)
+    for _ in range(60):
+        n = random.randint(2, 12)
+        a = [random.randint(-10, 10) for _ in range(n)]
+        brute = a[:]
+        d = build_diff(a)
+        for _ in range(random.randint(1, 8)):
+            l = random.randrange(n)
+            r = random.randint(l, n - 1)
+            c = random.randint(-5, 5)
+            diff_range_add(d, l, r, c)
+            brute = range_add_apply(brute, l, r, c)
+        assert restore_from_diff(d) == brute
+
+
+def test_前缀和_二维子矩阵求和与暴力一致():
+    from Code10_PrefixDiff import (build_prefix2d, rect_sum,
+                                   rect_sum_bruteforce)
+
+    random.seed(4)
+    for _ in range(30):
+        n = random.randint(1, 5)
+        m = random.randint(1, 5)
+        mat = [[random.randint(-10, 10) for _ in range(m)] for _ in range(n)]
+        s = build_prefix2d(mat)
+        for r1 in range(n):
+            for r2 in range(r1, n):
+                for c1 in range(m):
+                    for c2 in range(c1, m):
+                        assert rect_sum(s, r1, c1, r2, c2) == \
+                            rect_sum_bruteforce(mat, r1, c1, r2, c2), (mat, r1, c1, r2, c2)
+
+
+def test_差分_二维子矩阵加与暴力一致():
+    from Code10_PrefixDiff import (build_diff2d, diff2d_rect_add,
+                                   restore_from_diff2d)
+
+    random.seed(6)
+    for _ in range(30):
+        n = random.randint(2, 5)
+        m = random.randint(2, 5)
+        mat = [[random.randint(-5, 5) for _ in range(m)] for _ in range(n)]
+        brute = [row[:] for row in mat]
+        d = build_diff2d(mat)
+        for _ in range(random.randint(1, 5)):
+            r1 = random.randrange(n)
+            r2 = random.randint(r1, n - 1)
+            c1 = random.randrange(m)
+            c2 = random.randint(c1, m - 1)
+            c = random.randint(-5, 5)
+            diff2d_rect_add(d, r1, c1, r2, c2, c)
+            for i in range(r1, r2 + 1):
+                for j in range(c1, c2 + 1):
+                    brute[i][j] += c
+        assert restore_from_diff2d(d) == brute

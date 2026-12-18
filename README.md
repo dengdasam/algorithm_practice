@@ -8,7 +8,7 @@
 |---|---|
 | [来源与所有权](#来源与所有权) | 来源仓库、作者、权利归属 |
 | [维护说明](#维护说明) | 本仓库做了哪些修复与补充、如何本地运行 |
-| [新增内容](#本仓库新增的内容) | 26 个新增文件逐一说明、测试策略 |
+| [新增内容](#本仓库新增的内容) | 28 个新增文件逐一说明、测试策略 |
 | [基础篇](#基础篇) | 排序、字符串、数据结构、算法基础 |
 
 ---
@@ -75,9 +75,9 @@ python -m pytest tests/ -v
 
 ## 本仓库新增的内容
 
-> **归属声明**：以下 26 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
+> **归属声明**：以下 28 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
 
-来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 26 个文件，每个都含可运行演示与对拍验证。
+来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 28 个文件，每个都含可运行演示与对拍验证。
 
 ### 一、图论补齐（6 个）
 
@@ -193,7 +193,7 @@ python -m pytest tests/ -v
 
 树形 DP 与「区间 DP / 状压 / 数位」并排，DP 的四个维度（序列区间、集合状态、数位、树上）就齐了。
 
-### 三、数据结构补齐（4 个）
+### 三、数据结构补齐（6 个）
 
 | 文件 | 说明 |
 |---|---|
@@ -201,6 +201,8 @@ python -m pytest tests/ -v
 | [`Part3_Tree/Code10_SegmentTree.py`](Part3_Tree/Code10_SegmentTree.py) | 线段树，带懒标记的区间加与区间查询 |
 | [`Part1_Array/Code6_LRUCache.py`](Part1_Array/Code6_LRUCache.py) | LRU 缓存，手写双向链表 + 哈希表，另附 OrderedDict 版 |
 | [`Part1_Array/Code6_MonotonicStack.py`](Part1_Array/Code6_MonotonicStack.py) | 单调栈，下一个更大/更小、柱状图最大矩形、每日温度 |
+| [`Part1_Array/Code10_PrefixDiff.py`](Part1_Array/Code10_PrefixDiff.py) | **前缀和 & 差分**（互逆）：一维/二维区间求和、区间加、子矩阵加，含互逆验证 |
+| [`Part1_Array/Code11_TwoPointers.py`](Part1_Array/Code11_TwoPointers.py) | **双指针**：两数之和（返回所有对且处理重复值）/ 三数之和 / 有序平方排序 / 快慢指针原地移除 / 回文 / 原地合并有序数组 |
 
 **补充理由**：区间查询结构（树状数组/线段树）原本完全空白。
 
@@ -269,7 +271,7 @@ python -m pytest tests/ -v
 
 ### 新增内容的测试
 
-以上 26 个文件都有对应测试，集中在
+以上 28 个文件都有对应测试，集中在
 [`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
 与测试来源代码的用例分开，便于区分归属。
 
@@ -287,6 +289,8 @@ python -m pytest tests/ -v
 - 树状数组、线段树 ↔ 朴素数组模拟（含随机区间加）
 - LRU ↔ OrderedDict 实现，内部淘汰顺序也必须一致
 - 单调栈 ↔ 双重循环暴力
+- 前缀和 ↔ 暴力逐项求和（一维所有区间、二维所有子矩形）；差分 ↔ 逐次区间加暴力，且 diff ↔ prefix 互逆
+- 双指针：两数之和（含重复值如 `[1,2,2]` 不遗漏）、三数之和去重 ↔ 三重暴力；平方排序 ↔ `sorted(x*x)`；原地合并 ↔ `sorted(a+b)`
 - GCD / LCM ↔ 暴力试除，且与 `math.gcd` 交叉验证
 - 扩展欧几里得 ↔ 验证 `a*x + b*y == gcd(a, b)` 恒成立
 - 模逆元 ↔ `[0, m)` 暴力枚举；费马版结果须与扩展欧几里得版一致
@@ -369,6 +373,8 @@ python -m pytest tests/ -v
 - [子矩阵的最大累加和](Part1_Array/Code8_MaxSumOfSubMatrix.py)
 - [最大的 leftMax 与 rightMax 之差的绝对值](Part1_Array/Code8_MaxABS.py)
 - [无序数组中 3 数相乘的最大值](Part1_Array/maxMulValue.py)
+- [前缀和 & 差分](Part1_Array/Code10_PrefixDiff.py) `【本仓库新增】` 一维/二维区间求和、区间加、子矩阵加，含互逆验证
+- [双指针](Part1_Array/Code11_TwoPointers.py) `【本仓库新增】` 两数之和（含重复值）/ 三数之和 / 平方排序 / 快慢指针原地移除 / 回文 / 原地合并
 
 #### 链表结构
 
