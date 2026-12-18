@@ -3,7 +3,7 @@
 对应用户要求「明确标注新增」：本文件只测试 dengdasam 补充的文件，
 与 tests/ 下测来源代码的用例分开，便于区分归属。
 
-新增内容清单（33 个）：
+新增内容清单（34 个）：
   图论      Part5_Graph/Code5_Floyd.py
             Part5_Graph/Code5_BellmanFord.py
             Part5_Graph/Code5_Tarjan.py
@@ -27,6 +27,7 @@
             Part1_Array/Code6_MonotonicStack.py
             Part1_Array/Code10_PrefixDiff.py
             Part1_Array/Code11_TwoPointers.py
+            Part1_Array/Code12_HashTable.py
             Part0_Sort/Code12_BinaryAnswer.py
   字符串    Part7_StringQuestion/Code9_Palindrome.py
   堆        Part4_HeapStructure/Code5_HeapAdvanced.py
@@ -2706,3 +2707,128 @@ def test_树的直径_半径等于ceil直径除以2():
                         dist[v] = dist[u] + w
                         st.append(v)
             assert max(dist) == radius, (c, max(dist), radius)
+
+
+# ═══════════════════ 哈希表 / 手写 LRU ═══════════════════
+
+def test_哈希表_链地址法与dict随机操作一致():
+    from Code12_HashTable import HashTableChaining
+
+    random.seed(2026)
+    for _ in range(40):
+        ht = HashTableChaining(4)
+        ref = {}
+        for _ in range(200):
+            op = random.random()
+            key = random.randint(0, 60)
+            if op < 0.5:
+                val = random.randint(0, 1000)
+                ht.put(key, val)
+                ref[key] = val
+            elif op < 0.8:
+                assert ht.get(key, -1) == ref.get(key, -1), key
+            else:
+                assert ht.delete(key) == (key in ref)
+                ref.pop(key, None)
+            assert len(ht) == len(ref)
+            assert (key in ht) == (key in ref)
+
+
+def test_哈希表_开放寻址与dict一致_含删除墓碑路径():
+    from Code12_HashTable import HashTableOpenAddr
+
+    random.seed(3)
+    for _ in range(40):
+        ht = HashTableOpenAddr(8)
+        ref = {}
+        for _ in range(300):
+            op = random.random()
+            key = random.randint(0, 80)
+            if op < 0.45:
+                val = random.randint(0, 1000)
+                ht.put(key, val)
+                ref[key] = val
+            elif op < 0.7:
+                assert ht.get(key, -1) == ref.get(key, -1), key
+            else:
+                assert ht.delete(key) == (key in ref), key
+                ref.pop(key, None)
+            assert len(ht) == len(ref)
+
+
+def test_哈希表_开放寻址墓碑不能截断探测链():
+    from Code12_HashTable import HashTableOpenAddr
+
+    # 找两个冲突（同槽）的 key
+    k1, k2 = None, None
+    for x in range(200):
+        if k1 is None:
+            k1 = x
+        elif hash(x) % 4 == hash(k1) % 4:
+            k2 = x
+            break
+    assert k2 is not None
+    ht = HashTableOpenAddr(4)
+    ht.put(k1, 'a')
+    ht.put(k2, 'b')
+    ht.delete(k1)
+    assert ht.get(k2) == 'b'       # 删除 k1 后 k2 不能再被墓碑/空槽截断
+    assert ht.get(k1) is None
+    assert k1 not in ht and k2 in ht
+
+
+def test_手写LRU与OrderedDict随机操作及淘汰顺序一致():
+    from collections import OrderedDict
+    from Code12_HashTable import LRUCache
+
+    class RefLRU(object):
+        def __init__(self, cap):
+            self.cap = cap
+            self.od = OrderedDict()
+
+        def get(self, key):
+            if key not in self.od:
+                return -1
+            self.od.move_to_end(key)
+            return self.od[key]
+
+        def put(self, key, value):
+            if key in self.od:
+                self.od.move_to_end(key)
+            self.od[key] = value
+            if len(self.od) > self.cap:
+                self.od.popitem(last=False)
+
+        def keys_in_order(self):
+            return list(reversed(list(self.od)))
+
+    random.seed(5)
+    for _ in range(50):
+        cap = random.randint(1, 5)
+        a, b = LRUCache(cap), RefLRU(cap)
+        for _ in range(100):
+            if random.random() < 0.5:
+                key = random.randint(0, 8)
+                assert a.get(key) == b.get(key), key
+            else:
+                key = random.randint(0, 8)
+                val = random.randint(0, 100)
+                a.put(key, val)
+                b.put(key, val)
+            assert a.keys_in_order() == b.keys_in_order()
+
+
+def test_手写LRU_经典用例():
+    from Code12_HashTable import LRUCache
+
+    c = LRUCache(2)
+    c.put(1, 1)
+    c.put(2, 2)
+    assert c.get(1) == 1
+    c.put(3, 3)               # 淘汰 2
+    assert c.get(2) == -1
+    assert c.get(3) == 3
+    c.put(4, 4)               # 淘汰 1
+    assert c.get(1) == -1
+    assert c.get(4) == 4
+    assert c.keys_in_order() == [4, 3]

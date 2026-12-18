@@ -8,7 +8,7 @@
 |---|---|
 | [来源与所有权](#来源与所有权) | 来源仓库、作者、权利归属 |
 | [维护说明](#维护说明) | 本仓库做了哪些修复与补充、如何本地运行 |
-| [新增内容](#本仓库新增的内容) | 33 个新增文件逐一说明、测试策略 |
+| [新增内容](#本仓库新增的内容) | 34 个新增文件逐一说明、测试策略 |
 | [基础篇](#基础篇) | 排序、字符串、数据结构、算法基础 |
 
 ---
@@ -75,9 +75,9 @@ python -m pytest tests/ -v
 
 ## 本仓库新增的内容
 
-> **归属声明**：以下 33 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
+> **归属声明**：以下 34 个文件**不属于来源仓库**，由本仓库作者（dengdasam）独立编写。它们同样不改变来源内容的授权状态；如需转载这部分，请注明出处。
 
-来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 33 个文件，每个都含可运行演示与对拍验证。
+来源代码的覆盖面偏窄（图算法缺多源与负权，DP 集中在「背包家族」，没有区间查询结构，数论、位运算、状态压缩、区间 DP 部分完全空白）。补充了六个方向共 34 个文件，每个都含可运行演示与对拍验证。
 
 ### 一、图论补齐（6 个）
 
@@ -194,7 +194,7 @@ python -m pytest tests/ -v
 
 树形 DP 与「区间 DP / 状压 / 数位」并排，DP 的四个维度（序列区间、集合状态、数位、树上）就齐了。
 
-### 三、数据结构补齐（10 个）
+### 三、数据结构补齐（11 个）
 
 | 文件 | 说明 |
 |---|---|
@@ -205,6 +205,7 @@ python -m pytest tests/ -v
 | [`Part1_Array/Code6_MonotonicStack.py`](Part1_Array/Code6_MonotonicStack.py) | 单调栈，下一个更大/更小、柱状图最大矩形、每日温度 |
 | [`Part1_Array/Code10_PrefixDiff.py`](Part1_Array/Code10_PrefixDiff.py) | **前缀和 & 差分**（互逆）：一维/二维区间求和、区间加、子矩阵加，含互逆验证 |
 | [`Part1_Array/Code11_TwoPointers.py`](Part1_Array/Code11_TwoPointers.py) | **双指针**：两数之和（返回所有对且处理重复值）/ 三数之和 / 有序平方排序 / 快慢指针原地移除 / 回文 / 原地合并有序数组 |
+| [`Part1_Array/Code12_HashTable.py`](Part1_Array/Code12_HashTable.py) | **手写哈希表**：链地址法（含扩容 rehash）、开放寻址（线性探测 + 墓碑）、哈希表+双向链表 LRU 与 OrderedDict 对拍 |
 | [`Part0_Sort/Code12_BinaryAnswer.py`](Part0_Sort/Code12_BinaryAnswer.py) | **二分答案**（拆分数组最小化最大段和 / 最大化最小距离）+ **快速选择**（三路划分，平均 O(n)） |
 | [`Part7_StringQuestion/Code9_Palindrome.py`](Part7_StringQuestion/Code9_Palindrome.py) | **回文专题**：Manacher（d1/d2）与中心扩展/暴力三方对拍、最长回文子序列、回文分割最少切刀数 |
 | [`Part4_HeapStructure/Code5_HeapAdvanced.py`](Part4_HeapStructure/Code5_HeapAdvanced.py) | **堆进阶**：Top-K 固定大小堆（O(n log k)）、对顶堆中位数、可删除的下标小顶堆 |
@@ -276,7 +277,7 @@ python -m pytest tests/ -v
 
 ### 新增内容的测试
 
-以上 33 个文件都有对应测试，集中在
+以上 34 个文件都有对应测试，集中在
 [`tests/test_added_algorithms.py`](tests/test_added_algorithms.py)，
 与测试来源代码的用例分开，便于区分归属。
 
@@ -301,6 +302,7 @@ python -m pytest tests/ -v
 - 博弈 DP：取石子 ↔ `n%(k+1)!=0` ↔ 记忆化；区间取数 minimax ↔ 记忆化 ↔ 暴力，且先手/后手得分和守恒
 - 堆进阶：Top-K 堆 ↔ 全排序；对顶堆中位数 ↔ 逐次排序；下标堆随机删一半后逐个 pop ↔ 排序（重复 id 须报错）
 - 树的直径 ↔ 树形 DP / 两次 BFS / 全点对暴力三方一致，端点路径长 == 直径；中心 == 暴力偏心距（路径则偶 1 个 / 奇 2 个）；半径 == ceil(直径/2)
+- 手写哈希表（链地址法 / 开放寻址含墓碑）↔ `dict` 随机混合操作；手写 LRU ↔ `OrderedDict`（含淘汰顺序逐次比对）
 - 括号：合法性栈/计数器/反复删除三版一致；最长合法子串 O(n) 递推 ↔ 栈版 ↔ 枚举暴力；生成 n 对括号数量 == Catalan 且逐个合法
 - GCD / LCM ↔ 暴力试除，且与 `math.gcd` 交叉验证
 - 扩展欧几里得 ↔ 验证 `a*x + b*y == gcd(a, b)` 恒成立
@@ -420,6 +422,7 @@ python -m pytest tests/ -v
 - [如何使得项目获得收益最大化](Part4_HeapStructure/Code4_IPO.py) `涉及 Python 的类的继承`
 - [堆进阶](Part4_HeapStructure/Code5_HeapAdvanced.py) `【本仓库新增】` Top-K 固定堆 / 对顶堆中位数 / 可删除下标堆
 - [树的直径与中心](Part3_Tree/Code11_TreeDiameter.py) `【本仓库新增】` 树形 DP / 两次 BFS / 暴力对拍，直径路径、中心与半径
+- [手写哈希表与 LRU](Part1_Array/Code12_HashTable.py) `【本仓库新增】` 链地址法 / 开放寻址（墓碑）/ 哈希表+双向链表 LRU
 
 #### 图结构
 
